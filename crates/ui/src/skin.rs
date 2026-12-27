@@ -233,15 +233,6 @@ const CRAB: Crab = Crab {
     shine: rgb(255, 255, 255),
 };
 
-/// The same in all skins too: neon is always red.
-const LAMP: Lamp = Lamp {
-    glass: rgb(20, 12, 14),
-    metal: rgb(104, 88, 82),
-    shine: rgb(255, 236, 224),
-    glow: rgb(255, 40, 10),
-    wire: rgb(255, 150, 96),
-};
-
 static CLASSIC: Palette = Palette {
     panel: rgb(26, 40, 66),
     edge: rgb(52, 76, 112),
@@ -262,7 +253,13 @@ static CLASSIC: Palette = Palette {
     pale: rgb(255, 238, 255),
     volume: rgb(250, 255, 75),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(8, 14, 28),
+        metal: rgb(70, 92, 126),
+        shine: rgb(220, 236, 255),
+        glow: rgb(0, 110, 255),
+        wire: rgb(130, 214, 255),
+    },
 };
 
 static MATRIX: Palette = Palette {
@@ -285,7 +282,13 @@ static MATRIX: Palette = Palette {
     pale: rgb(170, 240, 186),
     volume: rgb(210, 255, 120),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(2, 16, 8),
+        metal: rgb(30, 100, 54),
+        shine: rgb(190, 255, 206),
+        glow: rgb(0, 220, 70),
+        wire: rgb(176, 255, 190),
+    },
 };
 
 static SYNTHPOP: Palette = Palette {
@@ -308,7 +311,13 @@ static SYNTHPOP: Palette = Palette {
     pale: rgb(240, 212, 255),
     volume: rgb(255, 222, 80),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(20, 6, 36),
+        metal: rgb(128, 58, 156),
+        shine: rgb(255, 214, 244),
+        glow: rgb(255, 30, 140),
+        wire: rgb(255, 170, 220),
+    },
 };
 
 static AMBER: Palette = Palette {
@@ -331,7 +340,13 @@ static AMBER: Palette = Palette {
     pale: rgb(255, 210, 134),
     volume: rgb(255, 224, 110),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(22, 13, 3),
+        metal: rgb(122, 86, 34),
+        shine: rgb(255, 234, 190),
+        glow: rgb(255, 130, 0),
+        wire: rgb(255, 214, 110),
+    },
 };
 
 static AURORA: Palette = Palette {
@@ -354,7 +369,13 @@ static AURORA: Palette = Palette {
     pale: rgb(222, 230, 255),
     volume: rgb(255, 226, 138),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(8, 16, 32),
+        metal: rgb(72, 104, 138),
+        shine: rgb(222, 250, 244),
+        glow: rgb(20, 220, 140),
+        wire: rgb(190, 255, 224),
+    },
 };
 
 static BLUEPRINT: Palette = Palette {
@@ -377,7 +398,13 @@ static BLUEPRINT: Palette = Palette {
     pale: rgb(222, 240, 255),
     volume: rgb(255, 232, 150),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(6, 28, 56),
+        metal: rgb(124, 166, 204),
+        shine: rgb(240, 250, 255),
+        glow: rgb(60, 170, 255),
+        wire: rgb(220, 244, 255),
+    },
 };
 
 /// The first light one: ink on a page of a notebook.
@@ -401,7 +428,13 @@ static PAPER: Palette = Palette {
     pale: rgb(62, 58, 52),
     volume: rgb(24, 110, 66),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(30, 32, 42),
+        metal: rgb(150, 138, 116),
+        shine: rgb(255, 253, 246),
+        glow: rgb(40, 120, 255),
+        wire: rgb(176, 214, 255),
+    },
 };
 
 /// Old iron, with the green of old copper beside it.
@@ -425,7 +458,13 @@ static RUST: Palette = Palette {
     pale: rgb(246, 220, 194),
     volume: rgb(255, 214, 110),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(24, 14, 9),
+        metal: rgb(136, 84, 52),
+        shine: rgb(255, 226, 196),
+        glow: rgb(255, 84, 10),
+        wire: rgb(255, 184, 110),
+    },
 };
 
 /// Red, gold and spruce green in a snowy night.
@@ -449,7 +488,13 @@ static NEW_YEAR: Palette = Palette {
     pale: rgb(230, 240, 255),
     volume: rgb(255, 222, 128),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(12, 16, 36),
+        metal: rgb(176, 140, 70),
+        shine: rgb(255, 240, 200),
+        glow: rgb(255, 40, 40),
+        wire: rgb(255, 176, 150),
+    },
 };
 
 /// Dust of violet and the sand of a planet.
@@ -473,7 +518,13 @@ static SPACE: Palette = Palette {
     pale: rgb(230, 224, 255),
     volume: rgb(255, 222, 140),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(14, 9, 30),
+        metal: rgb(108, 92, 154),
+        shine: rgb(236, 226, 255),
+        glow: rgb(140, 80, 255),
+        wire: rgb(222, 200, 255),
+    },
 };
 
 /// The last light over the sea.
@@ -497,7 +548,13 @@ static SUNSET: Palette = Palette {
     pale: rgb(255, 234, 220),
     volume: rgb(255, 224, 130),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(38, 16, 34),
+        metal: rgb(176, 104, 104),
+        shine: rgb(255, 232, 210),
+        glow: rgb(255, 96, 60),
+        wire: rgb(255, 208, 140),
+    },
 };
 
 /// Neon and windows in the rain.
@@ -521,7 +578,13 @@ static NIGHT_CITY: Palette = Palette {
     pale: rgb(222, 226, 255),
     volume: rgb(255, 214, 130),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(12, 10, 30),
+        metal: rgb(92, 86, 146),
+        shine: rgb(226, 226, 255),
+        glow: rgb(255, 50, 130),
+        wire: rgb(255, 184, 212),
+    },
 };
 
 /// Black, with the red and the cream of the label.
@@ -545,7 +608,13 @@ static VINYL: Palette = Palette {
     pale: rgb(240, 230, 216),
     volume: rgb(255, 214, 130),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(20, 16, 16),
+        metal: rgb(116, 100, 92),
+        shine: rgb(250, 236, 208),
+        glow: rgb(240, 60, 36),
+        wire: rgb(255, 190, 140),
+    },
 };
 
 /// A light one: plum coloured ink under blossoms.
@@ -569,7 +638,13 @@ static SAKURA: Palette = Palette {
     pale: rgb(92, 54, 70),
     volume: rgb(146, 64, 20),
     crab: CRAB,
-    lamp: LAMP,
+    lamp: Lamp {
+        glass: rgb(50, 22, 36),
+        metal: rgb(196, 138, 156),
+        shine: rgb(255, 244, 248),
+        glow: rgb(255, 60, 130),
+        wire: rgb(255, 200, 220),
+    },
 };
 
 #[cfg(test)]
