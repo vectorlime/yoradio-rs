@@ -332,36 +332,14 @@ fn blueprint(out: &mut [Color]) {
 }
 
 fn paper(out: &mut [Color]) {
-    // The ring a cup has left.
-    let cup = Point { x: FREE.x + 4, y: 254 };
-    const RING: i32 = 62;
     fill(out, |x, y| {
-        let mut tone = [246, 241, 228];
-        if x % 20 == 10 || y % 20 == 10 {
-            tone = add(tone, [-44, -26, -4], 200);
-        }
-        let distance = square(cup, x, y);
-        // Close to the ring this is the distance from it in pixels.
-        let off = (distance - RING * RING) / (2 * RING);
-        // Uneven around the ring.
-        let uneven = 150 + (x - cup.x) + (y - cup.y) / 2;
-        let stain = match off {
-            -3..=3 => uneven * (4 - off.abs()) / 4,
-            ..-3 if off > -14 => uneven * (14 + off) / 70,
-            _ if off < 0 => 6,
-            _ => 0,
-        };
-        add(tone, [-60, -96, -130], stain)
+        let tone = [246, 241, 228];
+        if x % 20 == 10 || y % 20 == 10 { add(tone, [-44, -26, -4], 200) } else { tone }
     });
 }
 
 fn paper_margin(canvas: &mut Canvas) {
     canvas.round(Rect::new(80, 0, 2, HEIGHT), 0, rgb(214, 70, 70), 120);
-    // Drops beside the cup.
-    for (x, y, radius) in [(222, 206, 3), (230, 218, 2), (92, 330, 2)] {
-        let drop = Rect::new(x - radius, y - radius, 2 * radius + 1, 2 * radius + 1);
-        canvas.round(drop, radius, rgb(150, 100, 50), 110);
-    }
 }
 
 /// Random spots without edges: heights 0..=255 at the corners of a grid, smooth in between.
