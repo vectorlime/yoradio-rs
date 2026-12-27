@@ -20,10 +20,11 @@ use yoradio_ui::{
     picture::{Art, Artwork, Logos, Picture},
     playlist,
     screens::{
-        pager::{Pager, Tab},
+        appearance,
+        pager::{DOWN, Pager, Tab, UP},
         player::{Codec, Date},
     },
-    skin::Look,
+    skin::{Look, Skin},
     sound::{BARS, Levels},
     weather::Weather,
 };
@@ -59,6 +60,8 @@ struct Session {
     app: App,
     painter: Painter<Display>,
     now: u64,
+    /// The chosen one.
+    skin: Skin,
 }
 
 impl Session {
@@ -72,7 +75,7 @@ impl Session {
             21,
         );
         let painter = Painter::new(Display(vec![0; PIXELS]), backdrop);
-        let mut session = Self { app, painter, now: 0 };
+        let mut session = Self { app, painter, now: 0, skin: Skin::default() };
         session.render()?;
         Ok(session)
     }
@@ -142,17 +145,49 @@ const README: [&str; 6] = [
     "episodes",
 ];
 
-/// The pictures of the skins and where to tap for them; the classic one has pictures already.
-const SKINS: [(&str, i32, i32); 8] = [
-    ("skin-matrix", 100, 262),
-    ("skin-amber", 100, 376),
-    ("skin-aurora", 100, 433),
-    ("skin-blueprint", 500, 205),
-    ("skin-paper", 500, 262),
-    ("skin-rust", 500, 319),
-    ("skin-new-year", 500, 376),
-    ("skin-synthpop", 100, 319),
+/// The pictures of the skins; the classic one has pictures already.
+const SKINS: [(&str, Skin); 13] = [
+    ("skin-matrix", Skin::Matrix),
+    ("skin-amber", Skin::Amber),
+    ("skin-aurora", Skin::Aurora),
+    ("skin-blueprint", Skin::Blueprint),
+    ("skin-paper", Skin::Paper),
+    ("skin-rust", Skin::Rust),
+    ("skin-new-year", Skin::NewYear),
+    ("skin-space", Skin::Space),
+    ("skin-sunset", Skin::Sunset),
+    ("skin-night-city", Skin::NightCity),
+    ("skin-vinyl", Skin::Vinyl),
+    ("skin-sakura", Skin::Sakura),
+    ("skin-synthpop", Skin::Synthpop),
 ];
+
+/// Opens the looks from the player, turns to the page of the skin and chooses it.
+fn choose_skin(session: &mut Session, skin: Skin) -> Result<()> {
+    let mut pager = Pager::new(appearance::ROWS_ABOVE);
+    let index = |skin| Skin::ALL.into_iter().position(|other| other == skin);
+    pager.open(index(session.skin));
+    let shown = pager.page();
+    pager.open(index(skin));
+    let place = pager.place(index(skin).context("no such skin")? % pager.per_page()).center();
+
+    session.tap(42, 206)?;
+    session.tap(500, 148)?;
+    ensure!(session.app.screen() == Screen::Appearance, "the looks did not open");
+    for _ in shown..pager.page() {
+        session.tap(DOWN.center().x, DOWN.center().y)?;
+    }
+    for _ in pager.page()..shown {
+        session.tap(UP.center().x, UP.center().y)?;
+    }
+    let command = session.tap(place.x, place.y)?;
+    ensure!(
+        matches!(command, Some(Command::SetLook(look)) if look.skin == skin),
+        "the skin did not change"
+    );
+    session.skin = skin;
+    Ok(())
+}
 
 /// Opens the looks from the player and taps on one.
 fn choose_look(session: &mut Session, x: i32, y: i32) -> Result<()> {
@@ -204,13 +239,12 @@ fn readme_pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     session.app.set_cover(None);
 
     for (name, skin) in [
-        ("readme-aurora", "skin-aurora"),
-        ("readme-matrix", "skin-matrix"),
-        ("readme-rust", "skin-rust"),
-        ("readme-crt", "skin-synthpop"),
+        ("readme-aurora", Skin::Aurora),
+        ("readme-matrix", Skin::Matrix),
+        ("readme-rust", Skin::Rust),
+        ("readme-crt", Skin::Synthpop),
     ] {
-        let (_, x, y) = SKINS.into_iter().find(|s| s.0 == skin).context("no such skin")?;
-        choose_look(&mut session, x, y)?;
+        choose_skin(&mut session, skin)?;
         if name == "readme-crt" {
             session.tap(500, 91)?;
         }
@@ -292,8 +326,8 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     keep("stations-russian", &session);
     session.tap(735, 100)?;
 
-    for (name, x, y) in SKINS {
-        choose_look(&mut session, x, y)?;
+    for (name, skin) in SKINS {
+        choose_skin(&mut session, skin)?;
         session.tap(735, 100)?;
         session.tap(735, 100)?;
         ensure!(session.app.screen() == Screen::Player, "the settings did not close");
@@ -308,6 +342,7 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     // Without the effect, with the classic skin and the next clock.
     choose_look(&mut session, 500, 91)?;
     session.tap(100, 205)?;
+    session.skin = Skin::Classic;
     session.tap(500, 148)?;
     session.tap(735, 100)?;
     session.tap(735, 100)?;

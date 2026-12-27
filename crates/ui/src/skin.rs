@@ -16,10 +16,15 @@ pub enum Skin {
     Paper = 6,
     Rust = 7,
     NewYear = 8,
+    Space = 9,
+    Sunset = 10,
+    NightCity = 11,
+    Vinyl = 12,
+    Sakura = 13,
 }
 
 impl Skin {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 14] = [
         Self::Classic,
         Self::Matrix,
         Self::Synthpop,
@@ -29,6 +34,11 @@ impl Skin {
         Self::Paper,
         Self::Rust,
         Self::NewYear,
+        Self::Space,
+        Self::Sunset,
+        Self::NightCity,
+        Self::Vinyl,
+        Self::Sakura,
     ];
 
     /// The number the skin is stored as.
@@ -51,6 +61,11 @@ impl Skin {
             Self::Paper => &PAPER,
             Self::Rust => &RUST,
             Self::NewYear => &NEW_YEAR,
+            Self::Space => &SPACE,
+            Self::Sunset => &SUNSET,
+            Self::NightCity => &NIGHT_CITY,
+            Self::Vinyl => &VINYL,
+            Self::Sakura => &SAKURA,
         }
     }
 }
@@ -365,7 +380,7 @@ static BLUEPRINT: Palette = Palette {
     lamp: LAMP,
 };
 
-/// The only light one: ink on a page of a notebook.
+/// The first light one: ink on a page of a notebook.
 static PAPER: Palette = Palette {
     panel: rgb(255, 253, 246),
     edge: rgb(176, 164, 140),
@@ -433,6 +448,126 @@ static NEW_YEAR: Palette = Palette {
     clock_ghost: rgb(26, 38, 72),
     pale: rgb(230, 240, 255),
     volume: rgb(255, 222, 128),
+    crab: CRAB,
+    lamp: LAMP,
+};
+
+/// Dust of violet and the sand of a planet.
+static SPACE: Palette = Palette {
+    panel: rgb(24, 18, 54),
+    edge: rgb(110, 92, 160),
+    accent: rgb(255, 190, 120),
+    accent_dark: rgb(112, 62, 40),
+    highlight: rgb(190, 160, 255),
+    text: rgb(240, 236, 255),
+    disc: rgb(12, 8, 30),
+    ink: rgb(40, 18, 4),
+    arrow: rgb(236, 228, 255),
+    arrow_edge: rgb(150, 130, 214),
+    station: rgb(255, 202, 140),
+    artist: rgb(255, 255, 255),
+    title: rgb(200, 176, 255),
+    weather: rgb(140, 220, 255),
+    clock: rgb(255, 240, 220),
+    clock_ghost: rgb(34, 26, 62),
+    pale: rgb(230, 224, 255),
+    volume: rgb(255, 222, 140),
+    crab: CRAB,
+    lamp: LAMP,
+};
+
+/// The last light over the sea.
+static SUNSET: Palette = Palette {
+    panel: rgb(44, 24, 58),
+    edge: rgb(190, 108, 112),
+    accent: rgb(255, 190, 84),
+    accent_dark: rgb(140, 56, 50),
+    highlight: rgb(255, 160, 130),
+    text: rgb(255, 242, 228),
+    disc: rgb(28, 14, 38),
+    ink: rgb(52, 18, 4),
+    arrow: rgb(255, 236, 214),
+    arrow_edge: rgb(236, 150, 120),
+    station: rgb(255, 206, 110),
+    artist: rgb(255, 255, 255),
+    title: rgb(255, 198, 150),
+    weather: rgb(255, 226, 170),
+    clock: rgb(255, 246, 226),
+    clock_ghost: rgb(70, 38, 70),
+    pale: rgb(255, 234, 220),
+    volume: rgb(255, 224, 130),
+    crab: CRAB,
+    lamp: LAMP,
+};
+
+/// Neon and windows in the rain.
+static NIGHT_CITY: Palette = Palette {
+    panel: rgb(18, 18, 46),
+    edge: rgb(92, 86, 150),
+    accent: rgb(255, 104, 164),
+    accent_dark: rgb(112, 24, 80),
+    highlight: rgb(120, 214, 255),
+    text: rgb(236, 238, 255),
+    disc: rgb(10, 10, 28),
+    ink: rgb(40, 0, 20),
+    arrow: rgb(220, 232, 255),
+    arrow_edge: rgb(120, 140, 214),
+    station: rgb(120, 214, 255),
+    artist: rgb(255, 255, 255),
+    title: rgb(255, 140, 186),
+    weather: rgb(255, 206, 120),
+    clock: rgb(255, 232, 190),
+    clock_ghost: rgb(32, 28, 62),
+    pale: rgb(222, 226, 255),
+    volume: rgb(255, 214, 130),
+    crab: CRAB,
+    lamp: LAMP,
+};
+
+/// Black, with the red and the cream of the label.
+static VINYL: Palette = Palette {
+    panel: rgb(34, 30, 32),
+    edge: rgb(112, 98, 94),
+    accent: rgb(240, 84, 62),
+    accent_dark: rgb(110, 30, 22),
+    highlight: rgb(246, 222, 178),
+    text: rgb(250, 240, 224),
+    disc: rgb(16, 14, 15),
+    ink: rgb(255, 255, 255),
+    arrow: rgb(250, 236, 212),
+    arrow_edge: rgb(180, 156, 130),
+    station: rgb(255, 118, 92),
+    artist: rgb(255, 255, 255),
+    title: rgb(246, 222, 178),
+    weather: rgb(170, 214, 206),
+    clock: rgb(250, 236, 208),
+    clock_ghost: rgb(46, 42, 43),
+    pale: rgb(240, 230, 216),
+    volume: rgb(255, 214, 130),
+    crab: CRAB,
+    lamp: LAMP,
+};
+
+/// A light one: plum coloured ink under blossoms.
+static SAKURA: Palette = Palette {
+    panel: rgb(255, 250, 250),
+    edge: rgb(206, 150, 168),
+    accent: rgb(196, 44, 96),
+    accent_dark: rgb(250, 206, 222),
+    highlight: rgb(150, 60, 100),
+    text: rgb(74, 40, 54),
+    disc: rgb(255, 240, 244),
+    ink: rgb(255, 255, 255),
+    arrow: rgb(120, 66, 86),
+    arrow_edge: rgb(206, 140, 162),
+    station: rgb(176, 30, 84),
+    artist: rgb(66, 34, 48),
+    title: rgb(150, 40, 92),
+    weather: rgb(56, 104, 76),
+    clock: rgb(84, 38, 58),
+    clock_ghost: rgb(244, 222, 228),
+    pale: rgb(92, 54, 70),
+    volume: rgb(146, 64, 20),
     crab: CRAB,
     lamp: LAMP,
 };

@@ -3,7 +3,7 @@
 
 use crate::{
     canvas::Canvas,
-    font::SANS_22,
+    font::{SANS_14, SANS_22},
     geometry::{Point, Rect},
     l10n::Strings,
     painter::{Painter, Panel},
@@ -11,16 +11,16 @@ use crate::{
     skin::{Look, Saver, Skin},
 };
 
-/// The cells below, but the last one.
-const ROWS_ABOVE: usize = 2;
+/// The cells below.
+pub const ROWS_ABOVE: usize = 2;
 const MARGIN: i32 = 16;
 const CRT: Rect = pager::cell(1, 0);
 /// Every tap chooses the next clock, and so on.
 const CLOCK_FACE: Rect = pager::cell(1, 1);
 const METER: Rect = pager::cell(0, 0);
 const SAVER: Rect = pager::cell(0, 1);
-/// Behind the last skin; only with a screensaver.
-const DELAY: Rect = pager::cell(1, 6);
+/// Below the buttons for the pages; only with a screensaver.
+const DELAY: Rect = Rect::new(pager::BACK.x, 408, pager::BACK.w, 50);
 
 const SAMPLE_RADIUS: i32 = 8;
 const SAMPLE_STEP: i32 = 22;
@@ -37,7 +37,8 @@ pub enum Choice {
 pub struct Appearance {
     strings: &'static Strings,
     pager: Pager,
-    shown: Option<(Look, Minute)>,
+    /// The look, the page and the time.
+    shown: Option<(Look, usize, Minute)>,
 }
 
 impl Appearance {
@@ -45,8 +46,9 @@ impl Appearance {
         Self { strings, pager: Pager::new(ROWS_ABOVE), shown: None }
     }
 
-    /// The display shows something else now.
-    pub fn open(&mut self) {
+    /// Shows the page with this skin; the display shows something else now.
+    pub fn open(&mut self, skin: Skin) {
+        self.pager.open(Skin::ALL.into_iter().position(|other| other == skin));
         self.shown = None;
     }
 
@@ -79,13 +81,13 @@ impl Appearance {
         look: Look,
         minute: Minute,
     ) -> Result<(), P::Error> {
-        let next = (look, minute);
+        let next = (look, self.pager.page(), minute);
         let last = self.shown.replace(next);
         if last == Some(next) {
             return Ok(());
         }
-        let same_look = last.is_some_and(|(last, _)| last == look);
-        let area = if same_look { CLOCK } else { Rect::SCREEN };
+        let same = last.is_some_and(|(look, page, _)| (look, page) == (next.0, next.1));
+        let area = if same { CLOCK } else { Rect::SCREEN };
         painter.paint(area, |canvas| self.draw(canvas, look, minute))
     }
 
@@ -105,11 +107,15 @@ impl Appearance {
             canvas.text_center(&SANS_22, text, rect, canvas.palette.text);
         }
         if look.saver != Saver::Off {
-            pager::draw_cell(canvas, DELAY, false);
-            canvas.text_center(&SANS_22, &strings.delay(look.delay), DELAY, canvas.palette.text);
+            pager::panel(canvas, DELAY, 14);
+            let (name, minutes) = strings.delay(look.delay);
+            let upper = Rect { y: DELAY.y + 4, h: 21, ..DELAY };
+            canvas.text_center(&SANS_14, name, upper, canvas.palette.text);
+            let lower = Rect { y: upper.bottom(), ..upper };
+            canvas.text_center(&SANS_14, &minutes, lower, canvas.palette.text);
         }
 
-        for (index, skin) in Skin::ALL.into_iter().enumerate() {
+        for (index, skin) in self.pager.shown(&Skin::ALL).iter().copied().enumerate() {
             let rect = self.pager.place(index);
             pager::draw_cell(canvas, rect, skin == look.skin);
             let left = Rect { x: rect.x + MARGIN, ..rect };
@@ -159,11 +165,21 @@ mod tests {
     }
 
     #[test]
-    fn everything_is_on_one_page_and_fits() {
+    fn the_page_with_the_skin_opens() {
+        let mut appearance = Appearance::new(&EN);
+        let current = Look { skin: Skin::Sakura, ..Look::default() };
+        appearance.open(current.skin);
+        let sunset = Look { skin: Skin::Sunset, ..current };
+        assert_eq!(appearance.tap(pager::cell(0, 2).center(), current), Choice::Look(sunset));
+        assert_eq!(appearance.tap(pager::DOWN.center(), current), Choice::Nothing);
+        let classic = Look { skin: Skin::Classic, ..current };
+        assert_eq!(appearance.tap(pager::cell(0, 2).center(), current), Choice::Look(classic));
+    }
+
+    #[test]
+    fn everything_fits() {
         const ROOM: i32 = CRT.w - 24;
-        let pager = Pager::new(ROWS_ABOVE);
-        assert!(Skin::ALL.len() < pager.per_page());
-        assert_eq!(pager.place(pager.per_page() - 1), DELAY);
+        const DELAY_ROOM: i32 = DELAY.w - 8;
         for strings in Language::ALL.map(Language::strings) {
             assert!(SANS_22.width(strings.crt) <= ROOM);
             for face in ClockFace::ALL {
@@ -176,7 +192,9 @@ mod tests {
                 assert!(SANS_22.width(strings.saver(saver)) <= ROOM);
             }
             for delay in Delay::ALL {
-                assert!(SANS_22.width(&strings.delay(delay)) <= ROOM);
+                let (name, minutes) = strings.delay(delay);
+                assert!(SANS_14.width(name) <= DELAY_ROOM);
+                assert!(SANS_14.width(&minutes) <= DELAY_ROOM);
             }
             for skin in Skin::ALL {
                 assert!(SANS_22.width(strings.skin_name(skin)) <= ROOM - MARGIN - SAMPLES_WIDTH);

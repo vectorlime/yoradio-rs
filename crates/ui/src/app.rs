@@ -941,7 +941,7 @@ impl App {
                     None
                 }
                 settings::Choice::Appearance => {
-                    self.appearance.open();
+                    self.appearance.open(self.look.skin);
                     self.open(Screen::Appearance, now);
                     None
                 }

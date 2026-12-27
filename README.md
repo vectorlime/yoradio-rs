@@ -155,7 +155,7 @@ reachable from the internet.
 ## Skins
 
 Tap the gear, then "Appearance": Classic, Matrix, Synthpop, Amber, Aurora, Blueprint, Paper,
-Rust and New Year. "Old monitor" adds dark lines and dim corners to any of them.
+Rust, New Year, Space, Sunset, Night city, Vinyl and Sakura. "Old monitor" adds dark lines and dim corners to any of them.
 
 | | |
 |---|---|

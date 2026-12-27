@@ -167,9 +167,10 @@ impl Strings {
         (self.saver)(saver)
     }
 
-    pub fn delay(&self, delay: Delay) -> String {
+    /// In two lines.
+    pub fn delay(&self, delay: Delay) -> (&'static str, String) {
         let [before, after] = self.delay;
-        format!("{before} {} {after}", delay.code())
+        (before, format!("{} {after}", delay.code()))
     }
 
     pub fn preset(&self, preset: Preset) -> &'static str {
@@ -349,6 +350,11 @@ pub static EN: Strings = Strings {
         Skin::Paper => "Paper",
         Skin::Rust => "Rust",
         Skin::NewYear => "New Year",
+        Skin::Space => "Space",
+        Skin::Sunset => "Sunset",
+        Skin::NightCity => "Night city",
+        Skin::Vinyl => "Vinyl",
+        Skin::Sakura => "Sakura",
     },
     clock_face: |face| match face {
         ClockFace::Digital => "Clock: digital",
@@ -495,6 +501,11 @@ pub static RU: Strings = Strings {
         Skin::Paper => "Бумага",
         Skin::Rust => "Ржавчина",
         Skin::NewYear => "Новый год",
+        Skin::Space => "Космос",
+        Skin::Sunset => "Закат",
+        Skin::NightCity => "Ночной город",
+        Skin::Vinyl => "Винил",
+        Skin::Sakura => "Сакура",
     },
     clock_face: |face| match face {
         ClockFace::Digital => "Часы: цифровые",

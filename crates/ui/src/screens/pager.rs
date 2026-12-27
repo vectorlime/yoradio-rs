@@ -104,6 +104,11 @@ impl Pager {
         (ROWS - self.skipped) * self.columns
     }
 
+    /// The items of the page.
+    pub fn shown<'a, T>(&self, items: &'a [T]) -> &'a [T] {
+        items.chunks(self.per_page()).nth(self.page).unwrap_or_default()
+    }
+
     fn pages(&self, count: usize) -> usize {
         count.div_ceil(self.per_page()).max(1)
     }
