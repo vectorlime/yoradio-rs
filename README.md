@@ -7,6 +7,9 @@ Internet radio firmware for the **Guition JC8048F550C_I** board: ESP32-S31, 5" t
 on yoRadio-Fusion and
 [yoRadio](https://github.com/e2002/yoradio).
 
+The project is written in Rust; the decoders of AAC, MP3, Opus and Vorbis are third-party C and C++
+libraries.
+
 ![Player screen, drawn with sample data](docs/screenshots/player.png)
 
 > **Work in progress.** The firmware builds, but has not been tested on the board yet. The same

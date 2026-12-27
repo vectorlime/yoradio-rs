@@ -1,3 +1,9 @@
 # Windows must not change the line ends: the tests compare files, and bash needs its own.
 * text=auto eol=lf
 crates/ui/assets/DSEG-LICENSE.txt -text
+
+# Foreign decoders; GitHub does not count them as the languages of this project.
+crates/codecs/c/minimp3/** linguist-vendored
+crates/codecs/c/opus/** linguist-vendored
+crates/codecs/c/tremor/** linguist-vendored
+crates/codecs/cpp/aac_decoder/** linguist-vendored
