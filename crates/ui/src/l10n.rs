@@ -79,6 +79,10 @@ pub struct Strings {
     pub settings: &'static str,
     pub time_zone: &'static str,
     pub appearance: &'static str,
+    /// The screen with the skins.
+    pub skins: &'static str,
+    /// In front of the name of the chosen one.
+    skin: &'static str,
     pub crt: &'static str,
     pub equalizer: &'static str,
     /// The screen with the sleep timer and the alarm.
@@ -155,6 +159,10 @@ impl Strings {
         (self.skin_name)(skin)
     }
 
+    pub fn current_skin(&self, skin: Skin) -> String {
+        format!("{}: {}", self.skin, self.skin_name(skin))
+    }
+
     pub fn clock_face(&self, face: ClockFace) -> &'static str {
         (self.clock_face)(face)
     }
@@ -167,10 +175,9 @@ impl Strings {
         (self.saver)(saver)
     }
 
-    /// In two lines.
-    pub fn delay(&self, delay: Delay) -> (&'static str, String) {
+    pub fn delay(&self, delay: Delay) -> String {
         let [before, after] = self.delay;
-        (before, format!("{} {after}", delay.code()))
+        format!("{before} {} {after}", delay.code())
     }
 
     pub fn preset(&self, preset: Preset) -> &'static str {
@@ -273,6 +280,8 @@ pub static EN: Strings = Strings {
     settings: "Settings",
     time_zone: "Time zone",
     appearance: "Appearance",
+    skins: "Skins",
+    skin: "Skin",
     crt: "Old monitor",
     equalizer: "Equalizer",
     timers: "Sleep and alarm",
@@ -373,7 +382,7 @@ pub static EN: Strings = Strings {
         Saver::Spectrum => "Saver: spectrum",
         Saver::Dark => "Saver: dark",
     },
-    delay: ["Saver:", "min"],
+    delay: ["After", "min"],
     preset: |preset| match preset {
         Preset::Flat => "Flat",
         Preset::Rock => "Rock",
@@ -424,6 +433,8 @@ pub static RU: Strings = Strings {
     settings: "Настройки",
     time_zone: "Часовой пояс",
     appearance: "Оформление",
+    skins: "Темы",
+    skin: "Тема",
     crt: "ЭЛТ-монитор",
     equalizer: "Эквалайзер",
     timers: "Сон и будильник",
@@ -524,7 +535,7 @@ pub static RU: Strings = Strings {
         Saver::Spectrum => "Заставка: спектр",
         Saver::Dark => "Заставка: тёмная",
     },
-    delay: ["Заставка:", "мин"],
+    delay: ["Через", "мин"],
     preset: |preset| match preset {
         Preset::Flat => "Ровно",
         Preset::Rock => "Рок",

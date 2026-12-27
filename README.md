@@ -154,15 +154,15 @@ reachable from the internet.
 
 ## Skins
 
-Tap the gear, then "Appearance": Classic, Matrix, Synthpop, Amber, Aurora, Blueprint, Paper,
-Rust, New Year, Space, Sunset, Night city, Vinyl and Sakura. "Old monitor" adds dark lines and dim corners to any of them.
+Tap the gear, "Appearance", then "Skin": Classic, Matrix, Synthpop, Amber, Aurora, Blueprint, Paper,
+Rust, New Year, Space, Sunset, Night city, Vinyl and Sakura. "Old monitor" in "Appearance" adds dark lines and dim corners to any of them.
 
 | | |
 |---|---|
 | ![Aurora](docs/screenshots/aurora.png) | ![Matrix](docs/screenshots/matrix.png) |
 | ![Rust](docs/screenshots/rust.png) | ![Synthpop with the effect of an old monitor](docs/screenshots/crt.png) |
 
-The clock is chosen there too: digital, with hands, with cards that flip or with nixie tubes.
+The clock is chosen in "Appearance" too: digital, with hands, with cards that flip or with nixie tubes.
 
 | | |
 |---|---|

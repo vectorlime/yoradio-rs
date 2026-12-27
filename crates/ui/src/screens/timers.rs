@@ -129,7 +129,7 @@ impl Timers {
     fn draw(&self, canvas: &mut Canvas, shown: &Shown) {
         let (strings, palette, alarm) = (self.strings, canvas.palette, shown.alarm);
         canvas.gear(ICON, canvas.palette.text);
-        Pager::new(0).draw(canvas, strings, strings.timers, shown.minute, 0);
+        Pager::two_columns().draw(canvas, strings, strings.timers, shown.minute, 0);
 
         let inside = |rect: Rect| Rect { x: rect.x + MARGIN, w: rect.w - 2 * MARGIN, ..rect };
         let sleep = strings.sleep(shown.sleep.map(|(_, left)| left));

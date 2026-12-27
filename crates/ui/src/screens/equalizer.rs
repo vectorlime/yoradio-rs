@@ -106,7 +106,7 @@ impl Equalizer {
     fn draw(&self, canvas: &mut Canvas, gains: Gains, minute: Minute) {
         let strings = self.strings;
         canvas.gear(ICON, canvas.palette.text);
-        Pager::new(0).draw(canvas, strings, strings.equalizer, minute, 0);
+        Pager::two_columns().draw(canvas, strings, strings.equalizer, minute, 0);
         for (index, preset) in Preset::ALL.into_iter().enumerate() {
             let rect = self::preset(index);
             pager::draw_cell(canvas, rect, gains == preset.gains());

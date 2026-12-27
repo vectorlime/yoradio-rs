@@ -23,6 +23,7 @@ use crate::{
         saver::Screensaver,
         settings::{self, Settings},
         shelf::{self, Shelf},
+        skins::{self, Skins},
         stations::{Stations, Tap},
         timers::{self, Timers},
         volume,
@@ -57,6 +58,7 @@ pub enum Screen {
     Shelf,
     Settings,
     Appearance,
+    Skins,
     Equalizer,
     Timers,
     /// The time zones.
@@ -75,6 +77,7 @@ impl Screen {
                 | Self::Shelf
                 | Self::Settings
                 | Self::Appearance
+                | Self::Skins
                 | Self::Equalizer
                 | Self::Timers
                 | Self::Zones
@@ -159,6 +162,7 @@ pub struct App {
     settings: Settings,
     zones: Zones,
     appearance: Appearance,
+    skins: Skins,
     gains: Gains,
     equalizer: Equalizer,
     meter: Meter,
@@ -221,6 +225,7 @@ impl App {
             settings: Settings::default(),
             zones: Zones::default(),
             appearance: Appearance::new(strings),
+            skins: Skins::new(strings),
             gains: Gains::default(),
             equalizer: Equalizer::new(strings),
             meter: Meter::default(),
@@ -368,6 +373,7 @@ impl App {
         self.list = Stations::new(strings);
         self.shelf.set_strings(strings);
         self.appearance = Appearance::new(strings);
+        self.skins = Skins::new(strings);
         self.equalizer = Equalizer::new(strings);
         self.timers = Timers::new(strings);
         self.update_clock();
@@ -861,6 +867,7 @@ impl App {
             Gesture::NextPage => {
                 match self.screen {
                     Screen::Zones => self.zones.next_page(),
+                    Screen::Skins => self.skins.next_page(),
                     Screen::Stations => self.list.next_page(&self.stations),
                     Screen::Shelf => self.shelf.next_page(),
                     // Without pages.
@@ -871,6 +878,7 @@ impl App {
             Gesture::PreviousPage => {
                 match self.screen {
                     Screen::Zones => self.zones.previous_page(),
+                    Screen::Skins => self.skins.previous_page(),
                     Screen::Stations => self.list.previous_page(&self.stations),
                     Screen::Shelf => self.shelf.previous_page(),
                     _ => {}
@@ -941,7 +949,7 @@ impl App {
                     None
                 }
                 settings::Choice::Appearance => {
-                    self.appearance.open(self.look.skin);
+                    self.appearance.open();
                     self.open(Screen::Appearance, now);
                     None
                 }
@@ -1001,14 +1009,28 @@ impl App {
             },
             // The finger has ended it.
             Screen::Saver => None,
-            Screen::Appearance => match self.appearance.tap(point, self.look) {
+            Screen::Appearance => match Appearance::tap(point, self.look) {
                 appearance::Choice::Nothing => None,
                 appearance::Choice::Back => {
                     self.settings.open();
                     self.open(Screen::Settings, now);
                     None
                 }
+                appearance::Choice::Skins => {
+                    self.skins.open(self.look.skin);
+                    self.open(Screen::Skins, now);
+                    None
+                }
                 appearance::Choice::Look(look) => self.set_look(look),
+            },
+            Screen::Skins => match self.skins.tap(point) {
+                skins::Choice::Nothing => None,
+                skins::Choice::Back => {
+                    self.appearance.open();
+                    self.open(Screen::Appearance, now);
+                    None
+                }
+                skins::Choice::Skin(skin) => self.set_look(Look { skin, ..self.look }),
             },
             Screen::Player => match player::hit(point) {
                 Some(Target::Settings) => {
@@ -1187,6 +1209,10 @@ impl App {
             Screen::Appearance => {
                 painter.set_layer(Layer::Plain);
                 self.appearance.render(painter, self.look, minute)
+            }
+            Screen::Skins => {
+                painter.set_layer(Layer::Plain);
+                self.skins.render(painter, self.look.skin, minute)
             }
         }
     }
@@ -1658,11 +1684,15 @@ mod tests {
         assert_eq!(tap(&mut app, 500, 148, 1000), None);
         assert_eq!(app.screen(), Screen::Appearance);
         let look = Look { crt: true, ..Look::default() };
-        assert_eq!(tap(&mut app, 500, 91, 2000), Some(Command::SetLook(look)));
+        assert_eq!(tap(&mut app, 340, 148, 2000), Some(Command::SetLook(look)));
         let look = Look { skin: Skin::Matrix, ..look };
-        assert_eq!(tap(&mut app, 100, 262, 3000), Some(Command::SetLook(look)));
-        assert_eq!(tap(&mut app, 100, 262, 4000), None, "nothing new to save");
-        assert_eq!(tap(&mut app, 735, 100, 5000), None);
+        assert_eq!(tap(&mut app, 340, 91, 3000), None);
+        assert_eq!(app.screen(), Screen::Skins);
+        assert_eq!(tap(&mut app, 100, 148, 4000), Some(Command::SetLook(look)));
+        assert_eq!(tap(&mut app, 100, 148, 5000), None, "nothing new to save");
+        assert_eq!(tap(&mut app, 735, 100, 6000), None);
+        assert_eq!(app.screen(), Screen::Appearance);
+        assert_eq!(tap(&mut app, 735, 100, 7000), None);
         assert_eq!(app.screen(), Screen::Settings);
     }
 

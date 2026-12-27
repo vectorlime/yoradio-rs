@@ -29,6 +29,11 @@ pub const fn cell(column: i32, row: i32) -> Rect {
     Rect::new(12 + column * 334, 66 + row * 57, 324, 50)
 }
 
+/// A cell across both columns.
+pub const fn wide_cell(row: i32) -> Rect {
+    Rect { w: 658, ..cell(0, row) }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tap {
     Nothing,
@@ -81,19 +86,17 @@ pub type Minute = Option<(u8, u8)>;
 
 pub struct Pager {
     page: usize,
-    /// Rows above the list that are not a part of it.
-    skipped: usize,
     columns: usize,
 }
 
 impl Pager {
-    pub const fn new(skipped: usize) -> Self {
-        Self { page: 0, skipped, columns: 2 }
+    pub const fn two_columns() -> Self {
+        Self { page: 0, columns: 2 }
     }
 
     /// With one column instead of two.
     pub const fn wide() -> Self {
-        Self { page: 0, skipped: 0, columns: 1 }
+        Self { page: 0, columns: 1 }
     }
 
     pub const fn page(&self) -> usize {
@@ -101,7 +104,7 @@ impl Pager {
     }
 
     pub const fn per_page(&self) -> usize {
-        (ROWS - self.skipped) * self.columns
+        ROWS * self.columns
     }
 
     /// The items of the page.
@@ -115,9 +118,8 @@ impl Pager {
 
     /// The place of an item, 0 is the first one of the page.
     pub const fn place(&self, index: usize) -> Rect {
-        let rows = ROWS - self.skipped;
-        let cell = cell((index / rows) as i32, (index % rows + self.skipped) as i32);
-        if self.columns == 1 { Rect { w: 658, ..cell } } else { cell }
+        let row = (index % ROWS) as i32;
+        if self.columns == 1 { wide_cell(row) } else { cell((index / ROWS) as i32, row) }
     }
 
     /// Opens the page with this item.
@@ -257,7 +259,7 @@ mod tests {
 
     #[test]
     fn pages_go_round() {
-        let mut pager = Pager::new(0);
+        let mut pager = Pager::two_columns();
         pager.open(Some(14));
         assert_eq!(pager.page(), 1);
         pager.next(20);
@@ -270,7 +272,7 @@ mod tests {
 
     #[test]
     fn taps_find_the_item() {
-        let mut pager = Pager::new(0);
+        let mut pager = Pager::two_columns();
         pager.open(Some(15));
         assert_eq!(pager.tap(cell(0, 0).center(), 20), Tap::Item(14));
         assert_eq!(pager.tap(cell(0, 5).center(), 20), Tap::Item(19));
@@ -300,13 +302,5 @@ mod tests {
         for page in ["1 / 5", "10 / 11", "72 / 72", "888 / 888"] {
             assert!(page_font(page).width(page) <= PAGE.w, "{page}");
         }
-    }
-
-    #[test]
-    fn skipped_rows_are_not_items() {
-        let mut pager = Pager::new(2);
-        assert_eq!(pager.tap(cell(0, 1).center(), 20), Tap::Nothing);
-        assert_eq!(pager.tap(cell(0, 2).center(), 20), Tap::Item(0));
-        assert_eq!(pager.tap(cell(1, 6).center(), 20), Tap::Item(9));
     }
 }

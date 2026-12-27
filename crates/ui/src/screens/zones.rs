@@ -35,7 +35,7 @@ pub enum Choice {
 
 impl Default for Zones {
     fn default() -> Self {
-        Self { pager: Pager::new(0), shown: None }
+        Self { pager: Pager::two_columns(), shown: None }
     }
 }
 

@@ -20,8 +20,8 @@ use yoradio_ui::{
     picture::{Art, Artwork, Logos, Picture},
     playlist,
     screens::{
-        appearance,
-        pager::{DOWN, Pager, Tab, UP},
+        appearance::{CLOCK_FACE, CRT, METER, SAVER, SKINS},
+        pager::{BACK, DOWN, Pager, Tab, UP},
         player::{Codec, Date},
     },
     skin::{Look, Skin},
@@ -96,6 +96,12 @@ impl Session {
         self.touch(Some((x, y)))?;
         self.touch(None)
     }
+
+    /// Taps on the middle of something.
+    fn press(&mut self, place: Rect) -> Result<Option<Command>> {
+        let Point { x, y } = place.center();
+        self.tap(x, y)
+    }
 }
 
 /// A record on a sleeve, in place of a real cover.
@@ -146,7 +152,7 @@ const README: [&str; 6] = [
 ];
 
 /// The pictures of the skins; the classic one has pictures already.
-const SKINS: [(&str, Skin); 13] = [
+const SKIN_PICTURES: [(&str, Skin); 13] = [
     ("skin-matrix", Skin::Matrix),
     ("skin-amber", Skin::Amber),
     ("skin-aurora", Skin::Aurora),
@@ -162,39 +168,43 @@ const SKINS: [(&str, Skin); 13] = [
     ("skin-synthpop", Skin::Synthpop),
 ];
 
-/// Opens the looks from the player, turns to the page of the skin and chooses it.
+/// Opens the skins from the player, turns to the page of the skin, chooses it and goes back to the
+/// looks.
 fn choose_skin(session: &mut Session, skin: Skin) -> Result<()> {
-    let mut pager = Pager::new(appearance::ROWS_ABOVE);
+    let mut pager = Pager::two_columns();
     let index = |skin| Skin::ALL.into_iter().position(|other| other == skin);
     pager.open(index(session.skin));
     let shown = pager.page();
     pager.open(index(skin));
-    let place = pager.place(index(skin).context("no such skin")? % pager.per_page()).center();
+    let place = pager.place(index(skin).context("no such skin")? % pager.per_page());
 
     session.tap(42, 206)?;
     session.tap(500, 148)?;
     ensure!(session.app.screen() == Screen::Appearance, "the looks did not open");
+    session.press(SKINS)?;
+    ensure!(session.app.screen() == Screen::Skins, "the skins did not open");
     for _ in shown..pager.page() {
-        session.tap(DOWN.center().x, DOWN.center().y)?;
+        session.press(DOWN)?;
     }
     for _ in pager.page()..shown {
-        session.tap(UP.center().x, UP.center().y)?;
+        session.press(UP)?;
     }
-    let command = session.tap(place.x, place.y)?;
+    let command = session.press(place)?;
     ensure!(
         matches!(command, Some(Command::SetLook(look)) if look.skin == skin),
         "the skin did not change"
     );
     session.skin = skin;
+    session.press(BACK)?;
     Ok(())
 }
 
 /// Opens the looks from the player and taps on one.
-fn choose_look(session: &mut Session, x: i32, y: i32) -> Result<()> {
+fn choose_look(session: &mut Session, place: Rect) -> Result<()> {
     session.tap(42, 206)?;
     session.tap(500, 148)?;
     ensure!(session.app.screen() == Screen::Appearance, "the looks did not open");
-    let command = session.tap(x, y)?;
+    let command = session.press(place)?;
     ensure!(matches!(command, Some(Command::SetLook(_))), "the look did not change");
     Ok(())
 }
@@ -209,8 +219,8 @@ fn close_look(session: &mut Session) -> Result<()> {
 
 /// Goes two clocks further: from the digital one to the one with cards.
 fn choose_flip_clock(session: &mut Session) -> Result<()> {
-    choose_look(session, 500, 148)?;
-    session.tap(500, 148)?;
+    choose_look(session, CLOCK_FACE)?;
+    session.press(CLOCK_FACE)?;
     close_look(session)
 }
 
@@ -246,7 +256,7 @@ fn readme_pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     ] {
         choose_skin(&mut session, skin)?;
         if name == "readme-crt" {
-            session.tap(500, 91)?;
+            session.press(CRT)?;
         }
         close_look(&mut session)?;
         play_levels(&mut session)?;
@@ -326,28 +336,27 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     keep("stations-russian", &session);
     session.tap(735, 100)?;
 
-    for (name, skin) in SKINS {
+    for (name, skin) in SKIN_PICTURES {
         choose_skin(&mut session, skin)?;
         session.tap(735, 100)?;
         session.tap(735, 100)?;
         ensure!(session.app.screen() == Screen::Player, "the settings did not close");
         keep(name, &session);
     }
-    choose_look(&mut session, 500, 91)?;
+    choose_look(&mut session, CRT)?;
     keep("appearance-crt", &session);
     session.tap(735, 100)?;
     session.tap(735, 100)?;
     keep("player-crt", &session);
 
     // Without the effect, with the classic skin and the next clock.
-    choose_look(&mut session, 500, 91)?;
-    session.tap(100, 205)?;
-    session.skin = Skin::Classic;
-    session.tap(500, 148)?;
-    session.tap(735, 100)?;
-    session.tap(735, 100)?;
+    choose_look(&mut session, CRT)?;
+    close_look(&mut session)?;
+    choose_skin(&mut session, Skin::Classic)?;
+    session.press(CLOCK_FACE)?;
+    close_look(&mut session)?;
     keep("clock-analog", &session);
-    choose_look(&mut session, 500, 148)?;
+    choose_look(&mut session, CLOCK_FACE)?;
     session.tap(735, 100)?;
     session.tap(735, 100)?;
     keep("clock-flip", &session);
@@ -383,7 +392,7 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     session.tap(735, 100)?;
     session.app.set_cover(None);
 
-    choose_look(&mut session, 500, 148)?;
+    choose_look(&mut session, CLOCK_FACE)?;
     close_look(&mut session)?;
     session.app.set_time(TIME + 58);
     session.render()?;
@@ -391,13 +400,13 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     session.app.set_time(TIME + 12);
     // Through the other clocks back to the cards.
     choose_flip_clock(&mut session)?;
-    choose_look(&mut session, 500, 148)?;
+    choose_look(&mut session, CLOCK_FACE)?;
     close_look(&mut session)?;
 
     // The levels instead of the spectrum, then the screensavers.
     session.tap(42, 206)?;
     session.tap(500, 148)?;
-    session.tap(100, 91)?;
+    session.press(METER)?;
     session.tap(735, 100)?;
     session.tap(735, 100)?;
     play_levels(&mut session)?;
@@ -405,9 +414,12 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     for name in ["saver-clock", "saver-spectrum"] {
         session.tap(42, 206)?;
         session.tap(500, 148)?;
-        session.tap(100, 148)?;
+        session.press(SAVER)?;
         if name == "saver-clock" {
             keep("appearance", &session);
+            session.press(SKINS)?;
+            keep("skins", &session);
+            session.press(BACK)?;
         }
         session.tap(735, 100)?;
         session.tap(735, 100)?;
@@ -525,8 +537,8 @@ fn shelf_pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     play_levels(&mut session)?;
     keep("readme-podcast", &session);
     // Past the tubes back to the digital clock.
-    choose_look(&mut session, 500, 148)?;
-    session.tap(500, 148)?;
+    choose_look(&mut session, CLOCK_FACE)?;
+    session.press(CLOCK_FACE)?;
     close_look(&mut session)?;
     session.now += 10_000;
     session.app.set_logo(None);
@@ -552,7 +564,7 @@ fn shelf_pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     session.app.set_timeline(0, Some(254));
     session.app.set_elapsed(37);
     session.render()?;
-    choose_look(&mut session, 500, 148)?;
+    choose_look(&mut session, CLOCK_FACE)?;
     session.tap(735, 100)?;
     session.tap(735, 100)?;
     keep("clock-analog-track", &session);

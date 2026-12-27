@@ -13,6 +13,7 @@ pub mod player;
 pub mod saver;
 pub mod settings;
 pub mod shelf;
+pub mod skins;
 pub mod stations;
 pub mod timers;
 pub mod volume;

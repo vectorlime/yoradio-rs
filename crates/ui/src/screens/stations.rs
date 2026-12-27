@@ -48,7 +48,7 @@ struct Shown {
 
 impl Stations {
     pub const fn new(strings: &'static Strings) -> Self {
-        Self { strings, pager: Pager::new(0), favorites: false, shown: None }
+        Self { strings, pager: Pager::two_columns(), favorites: false, shown: None }
     }
 
     /// Opens the page with the current station.

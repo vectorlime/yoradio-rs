@@ -22,15 +22,9 @@ pub const EQUALIZER: Rect = pager::cell(0, 1);
 /// Opens the looks.
 pub const APPEARANCE: Rect = pager::cell(1, 1);
 /// Opens the sleep timer and the alarm.
-pub const TIMERS: Rect = wide(2);
+pub const TIMERS: Rect = pager::wide_cell(2);
 /// Opens the time zones.
-pub const ZONES: Rect = wide(3);
-
-/// A cell across both columns.
-const fn wide(row: i32) -> Rect {
-    let (left, right) = (pager::cell(0, row), pager::cell(1, row));
-    Rect::new(left.x, left.y, right.right() - left.x, left.h)
-}
+pub const ZONES: Rect = pager::wide_cell(3);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Choice {
@@ -89,7 +83,7 @@ fn draw(canvas: &mut Canvas, locale: Locale, minute: Minute) {
     let strings = locale.language.strings();
     canvas.gear(ICON, canvas.palette.text);
     ferris::draw(canvas);
-    Pager::new(0).draw(canvas, strings, strings.settings, minute, 0);
+    Pager::two_columns().draw(canvas, strings, strings.settings, minute, 0);
 
     for (language, rect) in LANGUAGES {
         pager::draw_cell(canvas, rect, language == locale.language);
