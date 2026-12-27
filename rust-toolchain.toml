@@ -1,0 +1,5 @@
+# Nightly toolchains are not allowed in this project.
+[toolchain]
+channel = "stable"
+components = ["clippy", "rustfmt"]
+targets = ["riscv32imafc-unknown-none-elf"]

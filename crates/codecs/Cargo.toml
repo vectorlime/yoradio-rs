@@ -1,0 +1,30 @@
+[package]
+name = "yoradio-codecs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+yoradio-memory.workspace = true
+
+[build-dependencies]
+cc = "1.4"
+
+# Playing is tested here, because running out of memory can only be imitated with unsafe code.
+[dev-dependencies]
+yoradio-net.workspace = true
+yoradio-player.workspace = true
+
+[lints.rust]
+warnings = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+unwrap_used = "deny"
+allow_attributes = "deny"
+undocumented_unsafe_blocks = "deny"

@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/codecs",
+    "crates/extras",
+    "crates/memory",
+    "crates/net",
+    "crates/player",
+    "crates/ui",
+    "crates/weather",
+    "crates/web",
+    "tools/idf-bindings",
+    "tools/import-assets",
+    "tools/preview",
+    "tools/simulator",
+]
+# With one program among them, `cargo run` starts the simulator.
+default-members = [
+    "crates/codecs",
+    "crates/extras",
+    "crates/memory",
+    "crates/net",
+    "crates/player",
+    "crates/ui",
+    "crates/weather",
+    "crates/web",
+    "tools/idf-bindings",
+    "tools/simulator",
+]
+# The firmware builds for another target and needs ESP-IDF, so it is a workspace of its own.
+exclude = ["firmware"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1.0.228", default-features = false, features = ["alloc", "derive"] }
+serde_json = { version = "1.0.145", default-features = false, features = ["alloc"] }
+anyhow = "1.0.105"
+png = "0.18.1"
+yoradio-codecs = { path = "crates/codecs" }
+yoradio-extras = { path = "crates/extras" }
+yoradio-memory = { path = "crates/memory" }
+yoradio-net = { path = "crates/net" }
+yoradio-player = { path = "crates/player" }
+yoradio-ui = { path = "crates/ui" }
+yoradio-weather = { path = "crates/weather" }
+yoradio-web = { path = "crates/web" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+warnings = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+unwrap_used = "deny"
+allow_attributes = "deny"

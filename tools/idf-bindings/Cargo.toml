@@ -1,0 +1,15 @@
+[package]
+name = "idf-bindings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+bindgen = "0.73.2"
+serde_json = "1.0.157"
+shlex = "2.0.1"
+
+[lints]
+workspace = true

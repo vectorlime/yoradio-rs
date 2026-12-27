@@ -1,0 +1,11 @@
+target/
+.embuild/
+.DS_Store
+/out/
+firmware/sdkconfig
+firmware/sdkconfig.old
+/.espressif/
+/firmware/build/
+/firmware/managed_components/
+/wifi.toml
+__pycache__/

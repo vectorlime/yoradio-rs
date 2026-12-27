@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(scripts/check.sh)",
+      "Bash(scripts/check.sh host)",
+      "Bash(scripts/build.sh)",
+      "Bash(scripts/preview.sh)"
+    ],
+    "ask": ["Bash(scripts/flash.sh:*)", "Bash(scripts/preview.sh --accept)"],
+    "deny": ["Bash(cargo +nightly:*)", "Bash(rustup toolchain install nightly:*)"]
+  }
+}
