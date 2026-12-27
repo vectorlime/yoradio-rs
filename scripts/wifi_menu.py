@@ -1,15 +1,17 @@
-"""Shows, adds, changes and deletes the Wi-Fi networks and sends them to the board; see wifi.sh.
+"""Shows, adds, changes and deletes the Wi-Fi networks and sends them to the board; see wifi.sh and wifi.ps1.
 
 Usage: wifi_menu.py [port]
-       wifi_menu.py --before-flash    only opens when there are no networks; flash.sh sends them later
+       wifi_menu.py --before-flash    only opens when there are no networks; `flash` sends them later
 """
 
 import getpass
-import readline  # Makes the arrow keys work in input().
 import sys
 
 import send_wifi
 import wifi_file
+
+if sys.platform != "win32":
+    import readline  # Makes the arrow keys work in input(). The console of Windows does it itself.
 
 
 def ask_name(networks: dict[str, str]) -> str | None:
@@ -52,7 +54,8 @@ def main() -> None:
         return
     actions = "[a] add  [p] change password  [d] delete  "
     actions += "[q] continue: " if before_flash else "[s] send to the board  [q] quit: "
-    readline.set_auto_history(False)
+    if sys.platform != "win32":
+        readline.set_auto_history(False)
     unsent = False
     while True:
         networks = wifi_file.load()
@@ -79,7 +82,7 @@ def main() -> None:
             case "q":
                 break
     if unsent and not before_flash:
-        print("The board does not have the changes yet: send them with [s] or scripts/flash.sh.")
+        print("The board does not have the changes yet: send them with [s] or the script `flash`.")
 
 
 if __name__ == "__main__":
@@ -88,6 +91,6 @@ if __name__ == "__main__":
     except EOFError:
         print()
     except KeyboardInterrupt:
-        # Also ends flash.sh.
+        # Also ends the script `flash`.
         print()
         sys.exit(130)

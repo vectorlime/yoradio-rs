@@ -30,6 +30,11 @@ not change it.
 | `scripts/preview.sh` | draws the screens to `out/preview/*.png` |
 | `scripts/preview.sh --accept` | makes the current pictures the reference; look at them first |
 | `scripts/flash.sh [port]` | flashes the board, sends it the Wi-Fi networks and shows its log; needs a terminal, run by a human |
+| `scripts/monitor.sh [port]` | restarts the board and shows its log; needs a terminal, run by a human |
+
+For Windows every script except `preview.sh` has a twin `.ps1`: change both together. The twins run in Windows
+PowerShell 5.1 and hold only ASCII. Setup, build, check and the Wi-Fi menu were tested in a virtual machine with
+Windows 11; sending to a board, flashing and the log were **not tested on Windows**.
 
 `scripts/wifi.sh [port]` is a menu that edits the Wi-Fi networks in `~/.config/yoradio/wifi.toml` and
 sends them to the board over the cable; it needs a terminal, run by a human. That file holds passwords: never print it or copy it into the project.
@@ -58,7 +63,7 @@ sends them to the board over the cable; it needs a terminal, run by a human. Tha
   C++ from the old firmware (`cpp/README.md`) with memory errors fixed. MP3, Opus and Vorbis are the
   libraries minimp3, libopus and Tremor (`c/README.md`). After changes in `c` or `cpp`, run damaged data
   through them under AddressSanitizer. Cargo builds them for the computer (`build.rs`), ESP-IDF for
-  the board (`firmware/main/CMakeLists.txt`); the definitions in both places must match.
+  the board (`firmware/main/CMakeLists.txt`); the definitions in both places must match, except where the compiler of Microsoft lacks something.
 - `crates/player` — playback shared by the board and the simulator: receiving, decoding, resampling
   to 48 kHz, equalizer, spectrum, volume, retry after an interruption, what to show on the display.
   `track.rs` plays files from any moment, `layout.rs` and `mp4.rs` find the moment in them; damaged files
@@ -80,6 +85,9 @@ sends them to the board over the cable; it needs a terminal, run by a human. Tha
 - `tools/import-assets` — converts the DejaVu fonts of the C++ project into `crates/ui/assets`.
   `cyrillic.py` next to it draws what those fonts lack: Cyrillic letters and the digits of the flip clock.
   `clock.py` draws the digits of the digital clock from DSEG7 Modern.
+- `.vscode/extensions/yoradio-rs` — extension with a panel (port, Setup, Wi-Fi, Build, Flash, Monitor,
+  Simulator, All checks); the commands only run the scripts. VS Code offers it by itself when the folder is opened. Its texts
+  are in `package.nls*.json` and `l10n/`, its manual in `README.md` and `README.ru.md`: change both together.
 
 `firmware` is a cargo workspace of its own because it builds for another target.
 

@@ -1,0 +1,12 @@
+{
+    "description": "Commands that build and flash the yoRadio-rs firmware",
+    "setup": "Install ESP-IDF",
+    "wifi": "Wi-Fi Networks",
+    "build": "Build",
+    "flash": "Flash and Show Log",
+    "simulator": "Simulator",
+    "check": "All Checks",
+    "commands": "Commands",
+    "monitor": "Monitor",
+    "port": "Choose Port"
+}

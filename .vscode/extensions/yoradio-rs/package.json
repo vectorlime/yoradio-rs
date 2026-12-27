@@ -1,0 +1,84 @@
+{
+    "name": "yoradio-rs",
+    "displayName": "yoRadio-rs",
+    "description": "%description%",
+    "version": "0.1.0",
+    "publisher": "yoradio-rs",
+    "private": true,
+    "engines": {
+        "vscode": "^1.89.0"
+    },
+    "categories": [
+        "Other"
+    ],
+    "main": "./extension.js",
+    "l10n": "./l10n",
+    "extensionKind": [
+        "workspace"
+    ],
+    "activationEvents": [
+        "workspaceContains:scripts/flash.sh"
+    ],
+    "contributes": {
+        "commands": [
+            {
+                "command": "yoradio-rs.setup",
+                "category": "yoRadio-rs",
+                "title": "%setup%"
+            },
+            {
+                "command": "yoradio-rs.wifi",
+                "category": "yoRadio-rs",
+                "title": "%wifi%"
+            },
+            {
+                "command": "yoradio-rs.build",
+                "category": "yoRadio-rs",
+                "title": "%build%"
+            },
+            {
+                "command": "yoradio-rs.flash",
+                "category": "yoRadio-rs",
+                "title": "%flash%"
+            },
+            {
+                "command": "yoradio-rs.monitor",
+                "category": "yoRadio-rs",
+                "title": "%monitor%"
+            },
+            {
+                "command": "yoradio-rs.port",
+                "category": "yoRadio-rs",
+                "title": "%port%"
+            },
+            {
+                "command": "yoradio-rs.simulator",
+                "category": "yoRadio-rs",
+                "title": "%simulator%"
+            },
+            {
+                "command": "yoradio-rs.check",
+                "category": "yoRadio-rs",
+                "title": "%check%"
+            }
+        ],
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "yoradio-rs",
+                    "title": "yoRadio-rs",
+                    "icon": "icon.svg"
+                }
+            ]
+        },
+        "views": {
+            "yoradio-rs": [
+                {
+                    "id": "yoradio-rs.commands",
+                    "name": "%commands%",
+                    "icon": "icon.svg"
+                }
+            ]
+        }
+    }
+}

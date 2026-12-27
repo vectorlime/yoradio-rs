@@ -36,6 +36,7 @@
 
 Симулятор показывает радио в окне и играет звук, вместо пальца — мышь. Плата и ESP-IDF не нужны.
 Разработка идёт на macOS. На Ubuntu 24.04 и Manjaro симулятор проверен в контейнере (ARM).
+В Windows 11 он собран и прошёл тесты, но окно и звук не проверены.
 
 1. Установите [Rust](https://rustup.rs) и компилятор C/C++:
    - macOS: `xcode-select --install`
@@ -43,6 +44,7 @@
      `sudo apt install build-essential cmake pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev`
    - Arch/Manjaro:
      `sudo pacman -S --needed base-devel cmake alsa-lib libxkbcommon wayland libx11 libxcursor`
+   - Windows: согласитесь, когда установщик Rust предложит инструменты C++ из Visual Studio
 2. В папке проекта выполните:
 
    ```sh
@@ -66,6 +68,7 @@
 1. Установите Rust, как описано выше, а также git и Python 3.11 или новее:
    - Debian/Ubuntu: `sudo apt install git python3-venv ninja-build libusb-1.0-0`
    - Arch/Manjaro: `sudo pacman -S --needed git python ninja libusb`
+   - Windows: [Git](https://git-scm.com) и [Python](https://www.python.org) с галочкой «Add python.exe to PATH»
 2. Установите ESP-IDF в папку проекта. Это нужно один раз и занимает несколько гигабайт:
 
    ```sh
@@ -110,6 +113,23 @@
 
 После прошивки появится лог платы, `Ctrl+]` закрывает его. Собрать без прошивки можно командой
 `scripts/build.sh`, результат — `firmware/build/yoradio.bin`.
+
+### В Windows
+
+Установка, сборка и все проверки испытаны в Windows 11 на виртуальной машине, прошивка платы — нет. Держите проект в папке с коротким путём без пробелов, например `C:\yoradio-rs`. Для
+каждого скрипта `.sh` есть такой же для PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+powershell -ExecutionPolicy Bypass -File scripts\flash.ps1 COM3
+```
+
+### Работа в VS Code
+
+В проекте есть своё расширение для VS Code и VSCodium с командами, как в pioarduino: сборка, прошивка,
+лог платы, симулятор. Расширение pioarduino этот проект собрать не может.
+
+**[Как установить и пользоваться](.vscode/extensions/yoradio-rs/README.ru.md)**
 
 ## Управление
 
@@ -251,6 +271,7 @@ Brian FM	http://ais-sa1.streamon.fm/7409_128k.aac	0
 | `scripts/preview.sh` | рисует экраны в `out/preview` |
 | `scripts/build.sh` | собирает прошивку `firmware/build/yoradio.bin` |
 | `scripts/flash.sh [порт]` | собирает и прошивает плату, отправляет ей сети Wi-Fi и показывает лог |
+| `scripts/monitor.sh [порт]` | перезапускает плату и показывает её лог, без прошивки |
 
 Для проверок нужен `cargo install cargo-deny`. Используется только стабильный Rust.
 

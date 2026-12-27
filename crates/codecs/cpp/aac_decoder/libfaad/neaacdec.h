@@ -55,8 +55,8 @@ class NeaacDecoder {
     bool                     outOfMemory() const { return m_out_of_memory; }
 
   private:
-    uint32_t __r1 __attribute__((unused)) = 1;
-    uint32_t __r2 __attribute__((unused)) = 1;
+    [[maybe_unused]] uint32_t __r1 = 1;
+    [[maybe_unused]] uint32_t __r2 = 1;
 
     ps_ptr<mdct_info> m_mdct256;
     ps_ptr<mdct_info> m_mdct1024;

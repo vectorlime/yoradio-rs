@@ -3,11 +3,9 @@
 
 use std::{env, fs, io, path::PathBuf};
 
-const OPUS: [(&str, Option<&str>); 7] = [
+const OPUS: [(&str, Option<&str>); 6] = [
     ("OPUS_BUILD", None),
     ("PACKAGE_VERSION", Some("\"1.6.1\"")),
-    // Buffers on the stack get the size they need.
-    ("VAR_ARRAYS", None),
     ("FIXED_POINT", None),
     ("DISABLE_FLOAT_API", None),
     ("HAVE_LRINT", None),
@@ -20,6 +18,11 @@ fn main() -> io::Result<()> {
     if env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "none") {
         return Ok(());
     }
+    let msvc = env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|env| env == "msvc");
+    // Damaged data makes the integers of FAAD and Tremor overflow. The compiler of Microsoft has no
+    // such option.
+    let wrapping: &[&str] = if msvc { &[] } else { &["-fwrapv"] };
+
     cc::Build::new()
         .cpp(true)
         .std("c++20")
@@ -28,8 +31,7 @@ fn main() -> io::Result<()> {
         .define("CONFIG_IDF_TARGET_ESP32S31", None)
         // -Wall; -Wextra only adds unused parameters of the foreign code.
         .extra_warnings(false)
-        // Damaged frames make its integers overflow.
-        .flag("-fwrapv")
+        .flags(wrapping)
         // Too slow for music without optimization, even on a computer.
         .opt_level(2)
         .files(["cpp/decoders.cpp", "cpp/aac_decoder/libfaad/neaacdec.cpp"])
@@ -41,6 +43,8 @@ fn main() -> io::Result<()> {
     for (name, value) in OPUS {
         opus.define(name, value);
     }
+    // Buffers on the stack get the size they need; the compiler of Microsoft has no such arrays.
+    opus.define(if msvc { "USE_ALLOCA" } else { "VAR_ARRAYS" }, None);
     opus.includes(["c/opus/include", "c/opus/celt", "c/opus/silk", "c/opus"])
         .extra_warnings(false)
         .opt_level(2)
@@ -50,11 +54,15 @@ fn main() -> io::Result<()> {
         .files(sources("c/opus/src")?)
         .compile("yoradio_opus");
 
-    cc::Build::new()
+    let mut vorbis = cc::Build::new();
+    if msvc {
+        // For `_Thread_local`; the others know it without being told.
+        vorbis.std("c11");
+    }
+    vorbis
         .include("c/tremor")
         .extra_warnings(false)
-        // Damaged packets make its integers overflow.
-        .flag("-fwrapv")
+        .flags(wrapping)
         .opt_level(2)
         .file("c/vorbis.c")
         .files(sources("c/tremor")?)

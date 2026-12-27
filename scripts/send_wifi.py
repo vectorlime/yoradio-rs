@@ -1,4 +1,4 @@
-"""Sends the Wi-Fi networks to the board over the cable; used by flash.sh and the menu.
+"""Sends the Wi-Fi networks to the board over the cable; used by the script `flash` and the menu.
 
 Usage: send_wifi.py [port]
 """
@@ -89,7 +89,7 @@ def send(name: str, message: bytes) -> bool:
 def send_networks(networks: dict[str, str], ports: list[str]) -> None:
     """Without a port the board is searched for."""
     if not networks:
-        print("No Wi-Fi networks to send: add them with scripts/wifi.sh. The board keeps those it has.")
+        print("No Wi-Fi networks to send: add them with the script `wifi`. The board keeps those it has.")
         return
     name = ports[0] if ports else find_port()
     if not send(name, encode(networks)):

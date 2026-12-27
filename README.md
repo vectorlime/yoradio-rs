@@ -34,7 +34,8 @@ IR remotes, rotary encoders, DLNA and other displays are not supported.
 
 The simulator shows the radio in a window and plays sound; the mouse is the finger. No board and no
 ESP-IDF needed. It is developed on macOS. On Ubuntu 24.04 and Manjaro the
-simulator was tested in a container (ARM).
+simulator was tested in a container (ARM). On Windows 11 it was built and
+passed the tests, but its window and sound were not tried.
 
 1. Install [Rust](https://rustup.rs) and a C/C++ compiler:
    - macOS: `xcode-select --install`
@@ -42,6 +43,7 @@ simulator was tested in a container (ARM).
      `sudo apt install build-essential cmake pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev`
    - Arch/Manjaro:
      `sudo pacman -S --needed base-devel cmake alsa-lib libxkbcommon wayland libx11 libxcursor`
+   - Windows: agree when the installer of Rust offers the C++ tools of Visual Studio
 2. In the project folder run:
 
    ```sh
@@ -65,6 +67,7 @@ simulator was tested in a container (ARM).
 1. Install Rust as above, plus git and Python 3.11 or newer:
    - Debian/Ubuntu: `sudo apt install git python3-venv ninja-build libusb-1.0-0`
    - Arch/Manjaro: `sudo pacman -S --needed git python ninja libusb`
+   - Windows: [Git](https://git-scm.com) and [Python](https://www.python.org) with "Add python.exe to PATH"
 2. Install ESP-IDF into the project folder. This is needed once and takes several GB:
 
    ```sh
@@ -109,6 +112,23 @@ list replaces the one on the board, with the networks entered from a phone; an e
 
 The log of the board appears after flashing; `Ctrl+]` closes it. To build without flashing, use
 `scripts/build.sh`; the result is `firmware/build/yoradio.bin`.
+
+### On Windows
+
+Setup, build and all checks were tested on Windows 11 in a virtual machine; flashing a board was not. Keep the project in a short path without spaces, for example `C:\yoradio-rs`. For every
+script `.sh` there is one for PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+powershell -ExecutionPolicy Bypass -File scripts\flash.ps1 COM3
+```
+
+### Work in VS Code
+
+The project brings its own extension for VS Code and VSCodium, with commands as in pioarduino: build,
+flash, log of the board, simulator. The pioarduino extension cannot build this project.
+
+**[How to install and use it](.vscode/extensions/yoradio-rs/README.md)**
 
 ## Controls
 
@@ -251,6 +271,7 @@ the built-in list, edit the file and build again.
 | `scripts/preview.sh` | draws the screens to `out/preview` |
 | `scripts/build.sh` | builds the firmware `firmware/build/yoradio.bin` |
 | `scripts/flash.sh [port]` | builds and flashes the board, sends it the Wi-Fi networks and shows its log |
+| `scripts/monitor.sh [port]` | restarts the board and shows its log, without flashing |
 
 The checks need `cargo install cargo-deny`. Only stable Rust is used.
 

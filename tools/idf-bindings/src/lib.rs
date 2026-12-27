@@ -238,10 +238,11 @@ fn compiler_arguments(commands: &Path) -> Result<Vec<String>> {
     let entries: Vec<HashMap<String, String>> = serde_json::from_str(&text)?;
     let entry = entries
         .iter()
-        .find(|e| e.get("file").is_some_and(|f| f.ends_with("main/bindings.c")))
+        .find(|e| e.get("file").is_some_and(|f| Path::new(f).ends_with("main/bindings.c")))
         .context("bindings.c is not in compile_commands.json")?;
     let command = entry.get("command").context("no command")?;
-    let words = shlex::split(command).context("unbalanced quotes in the command")?;
+    let words = if cfg!(windows) { windows_words(command) } else { shlex::split(command) }
+        .context("unbalanced quotes in the command")?;
     let (compiler, arguments) = words.split_first().context("empty command")?;
 
     let mut out: Vec<String> = arguments.iter().filter(|a| a.starts_with("-D")).cloned().collect();
@@ -264,7 +265,8 @@ fn compiler_arguments(commands: &Path) -> Result<Vec<String>> {
             }
         }
     }
-    let output = query.args(["-E", "-v", "-x", "c", "/dev/null"]).output()?;
+    let empty = if cfg!(windows) { "NUL" } else { "/dev/null" };
+    let output = query.args(["-E", "-v", "-x", "c", empty]).output()?;
     let log = String::from_utf8(output.stderr)?;
     ensure!(output.status.success(), "the compiler failed: {log}");
     let paths = log
@@ -277,6 +279,40 @@ fn compiler_arguments(commands: &Path) -> Result<Vec<String>> {
     Ok(out)
 }
 
+/// Splits a command as the programs of Windows do: a backslash is part of a path unless a quote
+/// follows.
+fn windows_words(command: &str) -> Option<Vec<String>> {
+    let mut words = Vec::new();
+    let mut word: Option<String> = None;
+    let mut quoted = false;
+    let mut backslashes = 0;
+    for c in command.chars() {
+        if c == '\\' {
+            backslashes += 1;
+            continue;
+        }
+        if backslashes > 0 {
+            let kept = if c == '"' { backslashes / 2 } else { backslashes };
+            word.get_or_insert_default().extend(std::iter::repeat_n('\\', kept));
+        }
+        let escaped = backslashes % 2 == 1;
+        backslashes = 0;
+        match c {
+            '"' if !escaped => {
+                quoted = !quoted;
+                word.get_or_insert_default();
+            }
+            ' ' | '\t' if !quoted => words.extend(word.take()),
+            _ => word.get_or_insert_default().push(c),
+        }
+    }
+    if backslashes > 0 {
+        word.get_or_insert_default().extend(std::iter::repeat_n('\\', backslashes));
+    }
+    words.extend(word);
+    (!quoted).then_some(words)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -286,6 +322,23 @@ mod tests {
         assert_eq!(camel_case("esp_lcd_panel_handle_t"), "EspLcdPanelHandle");
         assert_eq!(camel_case("FILE"), "FILE");
         assert_ne!(camel_case("__FILE"), "FILE");
+    }
+
+    #[test]
+    fn commands_of_windows_are_split() {
+        let command = r#"C:\idf\gcc.exe -DVER=\"v6\"  "-IC:/a b" "@C:\x\\" -c C:\main\bindings.c"#;
+        let words = [
+            r"C:\idf\gcc.exe",
+            r#"-DVER="v6""#,
+            "-IC:/a b",
+            r"@C:\x\",
+            "-c",
+            r"C:\main\bindings.c",
+        ];
+        assert_eq!(windows_words(command), Some(words.map(str::to_owned).to_vec()));
+        let words = ["a", "", r"b\"];
+        assert_eq!(windows_words(r#"a "" b\"#), Some(words.map(str::to_owned).to_vec()));
+        assert_eq!(windows_words(r#"a "b"#), None);
     }
 
     #[test]

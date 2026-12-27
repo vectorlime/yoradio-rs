@@ -12,7 +12,7 @@ FILE = Path.home() / ".config/yoradio/wifi.toml"
 IN_PROJECT = Path(__file__).resolve().parent.parent / "wifi.toml"
 TEMPLATE = """\
 # Wi-Fi networks of the radio, tried from top to bottom; up to 10.
-# Edit them here or with scripts/wifi.sh, which also sends them to the board.
+# Edit them here or with the script `wifi`, which also sends them to the board.
 #
 # "Home" = "password"
 # "Cafe" = ""

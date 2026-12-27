@@ -1,0 +1,23 @@
+{
+    "Setup": "Установить",
+    "Install ESP-IDF, once (several GB)": "Установить ESP-IDF, один раз (несколько гигабайт)",
+    "Wi-Fi": "Wi-Fi",
+    "Edit the Wi-Fi networks and send them to the board": "Изменить сети Wi-Fi и отправить их на плату",
+    "Build": "Собрать",
+    "Build the firmware": "Собрать прошивку",
+    "Flash": "Прошить",
+    "Build, flash the board and show its log": "Собрать, прошить плату и показать её лог",
+    "Simulator": "Симулятор",
+    "Show the radio in a window, without a board": "Показать радио в окне, без платы",
+    "All checks": "Все проверки",
+    "Check the code and build everything": "Проверить код и собрать всё",
+    "Board": "Плата",
+    "Computer": "Компьютер",
+    "Monitor": "Лог",
+    "Restart the board and show its log": "Перезапустить плату и показать её лог",
+    "Port": "Порт",
+    "Automatic": "Автоматически",
+    "Search for the board": "Найти плату",
+    "Port of the board": "Порт платы",
+    "Commands": "Команды"
+}
