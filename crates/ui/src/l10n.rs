@@ -354,6 +354,7 @@ pub static EN: Strings = Strings {
         ClockFace::Digital => "Clock: digital",
         ClockFace::Analog => "Clock: analog",
         ClockFace::Flip => "Clock: flip",
+        ClockFace::Nixie => "Clock: nixie tubes",
     },
     meter: |style| match style {
         MeterStyle::Spectrum => "Meter: spectrum",
@@ -499,6 +500,7 @@ pub static RU: Strings = Strings {
         ClockFace::Digital => "Часы: цифровые",
         ClockFace::Analog => "Часы: стрелочные",
         ClockFace::Flip => "Часы: перекидные",
+        ClockFace::Nixie => "Часы: ламповые",
     },
     meter: |style| match style {
         MeterStyle::Spectrum => "Индикатор: спектр",

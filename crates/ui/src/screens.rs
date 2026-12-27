@@ -7,6 +7,7 @@ pub mod equalizer;
 mod ferris;
 pub mod flip;
 pub mod meter;
+pub mod nixie;
 pub mod pager;
 pub mod player;
 pub mod saver;

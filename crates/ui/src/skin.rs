@@ -1,6 +1,6 @@
 //! What the user can choose for the look of the radio, and the colours that belong to it.
 
-use crate::color::{Crab, Palette, rgb};
+use crate::color::{Crab, Lamp, Palette, rgb};
 
 /// The numbers are stored on the board and must stay.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -65,10 +65,12 @@ pub enum ClockFace {
     Analog = 1,
     /// Cards that fall over.
     Flip = 2,
+    /// Gas discharge tubes.
+    Nixie = 3,
 }
 
 impl ClockFace {
-    pub const ALL: [Self; 3] = [Self::Digital, Self::Analog, Self::Flip];
+    pub const ALL: [Self; 4] = [Self::Digital, Self::Analog, Self::Flip, Self::Nixie];
 
     /// The number it is stored as.
     pub const fn code(self) -> u8 {
@@ -84,7 +86,8 @@ impl ClockFace {
         match self {
             Self::Digital => Self::Analog,
             Self::Analog => Self::Flip,
-            Self::Flip => Self::Digital,
+            Self::Flip => Self::Nixie,
+            Self::Nixie => Self::Digital,
         }
     }
 }
@@ -215,6 +218,15 @@ const CRAB: Crab = Crab {
     shine: rgb(255, 255, 255),
 };
 
+/// The same in all skins too: neon is always red.
+const LAMP: Lamp = Lamp {
+    glass: rgb(20, 12, 14),
+    metal: rgb(104, 88, 82),
+    shine: rgb(255, 236, 224),
+    glow: rgb(255, 40, 10),
+    wire: rgb(255, 150, 96),
+};
+
 static CLASSIC: Palette = Palette {
     panel: rgb(26, 40, 66),
     edge: rgb(52, 76, 112),
@@ -235,6 +247,7 @@ static CLASSIC: Palette = Palette {
     pale: rgb(255, 238, 255),
     volume: rgb(250, 255, 75),
     crab: CRAB,
+    lamp: LAMP,
 };
 
 static MATRIX: Palette = Palette {
@@ -257,6 +270,7 @@ static MATRIX: Palette = Palette {
     pale: rgb(170, 240, 186),
     volume: rgb(210, 255, 120),
     crab: CRAB,
+    lamp: LAMP,
 };
 
 static SYNTHPOP: Palette = Palette {
@@ -279,6 +293,7 @@ static SYNTHPOP: Palette = Palette {
     pale: rgb(240, 212, 255),
     volume: rgb(255, 222, 80),
     crab: CRAB,
+    lamp: LAMP,
 };
 
 static AMBER: Palette = Palette {
@@ -301,6 +316,7 @@ static AMBER: Palette = Palette {
     pale: rgb(255, 210, 134),
     volume: rgb(255, 224, 110),
     crab: CRAB,
+    lamp: LAMP,
 };
 
 static AURORA: Palette = Palette {
@@ -323,6 +339,7 @@ static AURORA: Palette = Palette {
     pale: rgb(222, 230, 255),
     volume: rgb(255, 226, 138),
     crab: CRAB,
+    lamp: LAMP,
 };
 
 static BLUEPRINT: Palette = Palette {
@@ -345,6 +362,7 @@ static BLUEPRINT: Palette = Palette {
     pale: rgb(222, 240, 255),
     volume: rgb(255, 232, 150),
     crab: CRAB,
+    lamp: LAMP,
 };
 
 /// The only light one: ink on a page of a notebook.
@@ -368,6 +386,7 @@ static PAPER: Palette = Palette {
     pale: rgb(62, 58, 52),
     volume: rgb(24, 110, 66),
     crab: CRAB,
+    lamp: LAMP,
 };
 
 /// Old iron, with the green of old copper beside it.
@@ -391,6 +410,7 @@ static RUST: Palette = Palette {
     pale: rgb(246, 220, 194),
     volume: rgb(255, 214, 110),
     crab: CRAB,
+    lamp: LAMP,
 };
 
 /// Red, gold and spruce green in a snowy night.
@@ -414,6 +434,7 @@ static NEW_YEAR: Palette = Palette {
     pale: rgb(230, 240, 255),
     volume: rgb(255, 222, 128),
     crab: CRAB,
+    lamp: LAMP,
 };
 
 #[cfg(test)]

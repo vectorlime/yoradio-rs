@@ -16,7 +16,7 @@ use crate::{
     marquee::Marquee,
     painter::{Painter, Panel},
     picture::Art,
-    screens::{analog, flip::Flip, pager::panel, shelf},
+    screens::{analog, flip::Flip, nixie, pager::panel, shelf},
     skin::ClockFace,
     weather::Weather,
 };
@@ -290,6 +290,7 @@ impl Player {
     ) -> Result<(), P::Error> {
         match view.clock {
             ClockFace::Flip => self.flip.render(painter, shown.time, view.time, now)?,
+            ClockFace::Nixie => nixie::render(painter, shown.time, view.time)?,
             ClockFace::Analog => {
                 if shown.time != view.time {
                     painter.paint(analog::DIAL, |canvas| analog::draw_hands(canvas, view.time))?;
@@ -349,6 +350,7 @@ impl Player {
             ClockFace::Digital => draw_clock(canvas, view),
             ClockFace::Analog => analog::draw_hands(canvas, view.time),
             ClockFace::Flip => self.flip.draw(canvas, view.time),
+            ClockFace::Nixie => nixie::draw_light(canvas, view.time),
         }
         draw_date(canvas, view, self.strings);
         draw_buttons(canvas, view, self.strings);

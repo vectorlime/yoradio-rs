@@ -133,8 +133,14 @@ const TIME: u32 = 1_796_675_508;
 const README_ONLY: &str = "readme-";
 
 /// The pictures that the readme shares with the reference.
-const README: [&str; 5] =
-    ["clock-flip-moving", "saver-spectrum", "saver-clock", "timers-russian", "episodes"];
+const README: [&str; 6] = [
+    "clock-flip-moving",
+    "clock-nixie",
+    "saver-spectrum",
+    "saver-clock",
+    "timers-russian",
+    "episodes",
+];
 
 /// The pictures of the skins and where to tap for them; the classic one has pictures already.
 const SKINS: [(&str, i32, i32); 8] = [
@@ -166,7 +172,7 @@ fn close_look(session: &mut Session) -> Result<()> {
     Ok(())
 }
 
-/// Goes from the digital clock to the one with cards.
+/// Goes two clocks further: from the digital one to the one with cards.
 fn choose_flip_clock(session: &mut Session) -> Result<()> {
     choose_look(session, 500, 148)?;
     session.tap(500, 148)?;
@@ -342,6 +348,17 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     session.tap(735, 100)?;
     session.app.set_cover(None);
 
+    choose_look(&mut session, 500, 148)?;
+    close_look(&mut session)?;
+    session.app.set_time(TIME + 58);
+    session.render()?;
+    keep("clock-nixie", &session);
+    session.app.set_time(TIME + 12);
+    // Through the other clocks back to the cards.
+    choose_flip_clock(&mut session)?;
+    choose_look(&mut session, 500, 148)?;
+    close_look(&mut session)?;
+
     // The levels instead of the spectrum, then the screensavers.
     session.tap(42, 206)?;
     session.tap(500, 148)?;
@@ -472,8 +489,9 @@ fn shelf_pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     choose_flip_clock(&mut session)?;
     play_levels(&mut session)?;
     keep("readme-podcast", &session);
-    // Back to the digital clock.
+    // Past the tubes back to the digital clock.
     choose_look(&mut session, 500, 148)?;
+    session.tap(500, 148)?;
     close_look(&mut session)?;
     session.now += 10_000;
     session.app.set_logo(None);

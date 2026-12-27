@@ -55,6 +55,21 @@ pub struct Palette {
     pub pale: Color,
     pub volume: Color,
     pub crab: Crab,
+    pub lamp: Lamp,
+}
+
+/// The gas discharge tubes of the clock.
+#[derive(Clone, Copy, Debug)]
+pub struct Lamp {
+    pub glass: Color,
+    /// The grid in front of the digits and the socket.
+    pub metal: Color,
+    /// The light on the upper edge of the socket.
+    pub shine: Color,
+    /// The gas around a digit.
+    pub glow: Color,
+    /// The digit itself.
+    pub wire: Color,
 }
 
 /// Ferris, the mascot beside the name of the project.

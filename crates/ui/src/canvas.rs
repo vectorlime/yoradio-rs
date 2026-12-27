@@ -173,6 +173,17 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Lays a colour with its alpha, both chosen for every pixel, over what was drawn before.
+    pub fn shade(&mut self, rect: Rect, color: impl Fn(i32, i32) -> (Color, u8)) {
+        let Some(part) = rect.intersect(self.clip) else { return };
+        for y in part.y..part.bottom() {
+            for x in part.x..part.right() {
+                let (color, alpha) = color(x, y);
+                self.mix(x, y, color, alpha);
+            }
+        }
+    }
+
     pub fn line(&mut self, from: Point, to: Point, color: Color) {
         let (dx, dy) = ((to.x - from.x).abs(), -(to.y - from.y).abs());
         let (step_x, step_y) = ((to.x - from.x).signum(), (to.y - from.y).signum());

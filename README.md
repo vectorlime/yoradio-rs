@@ -162,9 +162,11 @@ Rust and New Year. "Old monitor" adds dark lines and dim corners to any of them.
 | ![Aurora](docs/screenshots/aurora.png) | ![Matrix](docs/screenshots/matrix.png) |
 | ![Rust](docs/screenshots/rust.png) | ![Synthpop with the effect of an old monitor](docs/screenshots/crt.png) |
 
-The clock is chosen there too: digital, with hands or with cards that flip.
+The clock is chosen there too: digital, with hands, with cards that flip or with nixie tubes.
 
-![Flip clock](docs/screenshots/clock-flip-moving.png)
+| | |
+|---|---|
+| ![Flip clock](docs/screenshots/clock-flip-moving.png) | ![Nixie tube clock](docs/screenshots/clock-nixie.png) |
 
 The strip below the clock shows the spectrum or the levels of both channels, or nothing. A screensaver
 (clock, large spectrum or a dark display) comes after 1, 5, 15 or 30 minutes without a touch; the

@@ -8,7 +8,7 @@ use crate::{
     geometry::{PIXELS, Point, Rect},
     scenery,
     screens::{
-        analog,
+        analog, nixie,
         player::{BUTTONS, Button, CLOCK_FRAME, SETTINGS, STATUS_BAR},
     },
     skin::{ClockFace, Look, Skin},
@@ -94,6 +94,7 @@ fn decorate(canvas: &mut Canvas, clock: ClockFace) {
         }
         // The cards need no frame.
         ClockFace::Flip => {}
+        ClockFace::Nixie => nixie::draw_tubes(canvas),
     }
     if clock != ClockFace::Analog {
         // Lines on both sides of the date.
