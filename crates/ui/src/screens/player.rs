@@ -515,12 +515,9 @@ fn draw_bitrate(canvas: &mut Canvas, view: &View) {
     let left = Rect { w: BITRATE.w / 2, ..BITRATE };
     let right = Rect { x: left.right(), ..left };
     canvas.glass(BITRATE, 7, canvas.palette.accent, 255);
-    canvas.glass(
-        Rect::new(left.x + 2, left.y + 2, left.w - 2, left.h - 4),
-        0,
-        canvas.palette.disc,
-        230,
-    );
+    canvas.clipped(left, |canvas| {
+        canvas.glass(BITRATE.grow(-2), 5, canvas.palette.disc, 230);
+    });
     canvas.text_center(&BOLD_14, &value, left, canvas.palette.accent);
     canvas.text_center(&BOLD_14, codec.label(), right, canvas.palette.ink);
 }
