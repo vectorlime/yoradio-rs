@@ -78,7 +78,7 @@ sends them to the board over the cable; it needs a terminal, run by a human. Tha
 - `firmware/main` — the CMake side: runs cargo and links the library. C is only for what ESP-IDF
   offers as a macro and nothing else.
 - `tools/preview` — draws the screens as PNG and compares them with `tools/preview/reference`.
-  The pictures of the readmes are drawn along with them into `docs/screenshots`.
+  The pictures of the readmes are drawn along with them into `docs/screenshots`, in `en` and `ru`.
 - `tools/simulator` — the same interface, network code and decoders in a window; sound through
   `rodio`. Does not test the hardware. There is no ESP32-S31 emulator: the QEMU of ESP-IDF does not
   support this chip.

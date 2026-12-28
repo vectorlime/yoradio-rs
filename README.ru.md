@@ -9,7 +9,7 @@
 
 Проект написан на Rust; декодеры AAC, MP3, Opus и Vorbis — сторонние библиотеки на C и C++.
 
-![Экран плеера с данными для примера](docs/screenshots/player.png)
+![Экран плеера с данными для примера](docs/screenshots/ru/player.png)
 
 > **Проект в работе.** Прошивка собирается, но на плате ещё не проверена. Тот же интерфейс, сетевой
 > код и декодеры работают в симуляторе на компьютере.
@@ -182,14 +182,14 @@ powershell -ExecutionPolicy Bypass -File scripts\flash.ps1 COM3
 
 | | |
 |---|---|
-| ![Сияние](docs/screenshots/aurora.png) | ![Матрица](docs/screenshots/matrix.png) |
-| ![Ржавчина](docs/screenshots/rust.png) | ![Синтипоп с эффектом ЭЛТ](docs/screenshots/crt.png) |
+| ![Сияние](docs/screenshots/ru/aurora.png) | ![Матрица](docs/screenshots/ru/matrix.png) |
+| ![Ржавчина](docs/screenshots/ru/rust.png) | ![Синтипоп с эффектом ЭЛТ](docs/screenshots/ru/crt.png) |
 
 В «Оформлении» выбираются и часы: цифровые, стрелочные, перекидные или ламповые.
 
 | | |
 |---|---|
-| ![Перекидные часы](docs/screenshots/clock-flip-moving.png) | ![Ламповые часы](docs/screenshots/clock-nixie.png) |
+| ![Перекидные часы](docs/screenshots/ru/clock-flip-moving.png) | ![Ламповые часы](docs/screenshots/ru/clock-nixie.png) |
 
 Полоса под часами показывает спектр или уровни обоих каналов, её можно отключить. Заставка (часы,
 большой спектр или тёмный экран) включается через 1, 5, 15 или 30 минут без касаний, первое касание
@@ -197,7 +197,7 @@ powershell -ExecutionPolicy Bypass -File scripts\flash.ps1 COM3
 
 | | |
 |---|---|
-| ![Заставка со спектром](docs/screenshots/saver-spectrum.png) | ![Заставка с часами](docs/screenshots/saver-clock.png) |
+| ![Заставка со спектром](docs/screenshots/ru/saver-spectrum.png) | ![Заставка с часами](docs/screenshots/ru/saver-clock.png) |
 
 ## Эквалайзер
 
@@ -216,7 +216,7 @@ powershell -ExecutionPolicy Bypass -File scripts\flash.ps1 COM3
 Время радио получает из интернета. После отключения электричества будильник сработает, только если
 радио снова вышло в сеть.
 
-![Таймер сна и будильник](docs/screenshots/timers-russian.png)
+![Таймер сна и будильник](docs/screenshots/ru/timers.png)
 
 ## Погода
 
@@ -230,7 +230,7 @@ powershell -ExecutionPolicy Bypass -File scripts\flash.ps1 COM3
 
 | | |
 |---|---|
-| ![Выпуски, данные для примера](docs/screenshots/episodes.png) | ![Подкаст в плеере, данные для примера](docs/screenshots/podcast.png) |
+| ![Выпуски, данные для примера](docs/screenshots/ru/episodes.png) | ![Подкаст в плеере, данные для примера](docs/screenshots/ru/podcast.png) |
 
 - **Файлы:** MP3, AAC, M4A, M4B, FLAC, Opus, Vorbis и WAV, до 2 ГБ каждый. Apple Lossless не играет.
 - **Карта:** в формате FAT32. Карты от 64 ГБ обычно продаются с exFAT, его радио не читает. На карту
@@ -244,7 +244,7 @@ powershell -ExecutionPolicy Bypass -File scripts\flash.ps1 COM3
 
 ## Обложки и логотипы
 
-![Обложка рядом с часами, картинка для примера](docs/screenshots/cover.png)
+![Обложка рядом с часами, картинка для примера](docs/screenshots/ru/cover.png)
 
 Рядом с часами появляется обложка песни, а если её нет — логотип станции. Для этого радио отправляет
 исполнителя и название в поиск Apple (iTunes). Находятся не все песни, а некоторые станции не передают

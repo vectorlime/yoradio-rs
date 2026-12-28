@@ -3,7 +3,7 @@
 //! usage: preview <directory> <readme directory>            writes the pictures
 //!        preview --check <directory> <readme directory>    compares them with what the code draws now
 //!
-//! The second directory is for the pictures of the readme, see `README`.
+//! The second directory is for the pictures of the readmes, with a folder for each language.
 
 use std::{convert::Infallible, env, fs, fs::File, io::BufReader, path::Path};
 
@@ -14,7 +14,7 @@ use yoradio_ui::{
     backdrop::Backdrop,
     color::Color,
     geometry::{HEIGHT, PIXELS, Point, Rect, WIDTH},
-    l10n::{Locale, Setup},
+    l10n::{Language, Locale, Setup},
     library::{Entry, Heard, Listing, Places, Podcast},
     painter::{Painter, Panel},
     picture::{Art, Artwork, Logos, Picture},
@@ -66,9 +66,13 @@ struct Session {
 
 impl Session {
     fn new(current: Option<u16>) -> Result<Self> {
+        Self::speaking(Language::default(), current)
+    }
+
+    fn speaking(language: Language, current: Option<u16>) -> Result<Self> {
         let backdrop = Backdrop::new(Look::default());
         let app = App::new(
-            Locale::default(),
+            Locale { language, ..Locale::default() },
             Look::default(),
             playlist::parse(playlist::DEFAULT),
             current,
@@ -138,18 +142,52 @@ fn play_levels(session: &mut Session) -> Result<()> {
 /// 2026-12-07 20:31:48
 const TIME: u32 = 1_796_675_508;
 
-/// What only the readme shows; not a reference of the interface.
-const README_ONLY: &str = "readme-";
+/// What a readme shows, in its language.
+struct Sample {
+    /// The folder with the pictures.
+    folder: &'static str,
+    language: Language,
+    song: (&'static str, &'static str),
+    city: &'static str,
+    podcasts: [&'static str; 2],
+    episodes: [&'static str; 8],
+}
 
-/// The pictures that the readme shares with the reference.
-const README: [&str; 6] = [
-    "clock-flip-moving",
-    "clock-nixie",
-    "saver-spectrum",
-    "saver-clock",
-    "timers-russian",
-    "episodes",
-];
+const ENGLISH: Sample = Sample {
+    folder: "en",
+    language: Language::English,
+    song: ("The Motels", "Total Control"),
+    city: "Budapest",
+    podcasts: ["The Rest Is History", "Наука для всех"],
+    episodes: [
+        "734. Dickens: The Story That Made Christmas (Part 2)",
+        "733. Dickens: The Story That Made Christmas (Part 1)",
+        "732. The Fall of Rome",
+        "731. Napoleon in Egypt: The Battle of the Pyramids",
+        "730. The First World War",
+        "729. Mozart",
+        "728. The Vikings",
+        "727. Troy",
+    ],
+};
+
+const RUSSIAN: Sample = Sample {
+    folder: "ru",
+    language: Language::Russian,
+    song: ("Кино", "Группа крови"),
+    city: "Москва",
+    podcasts: ["История для всех", "Наука для всех"],
+    episodes: [
+        "734. Диккенс и Рождество (часть 2)",
+        "733. Диккенс и Рождество (часть 1)",
+        "732. Падение Рима",
+        "731. Наполеон в Египте: битва у пирамид",
+        "730. Первая мировая война",
+        "729. Моцарт",
+        "728. Викинги",
+        "727. Троя",
+    ],
+};
 
 /// The pictures of the skins; the classic one has pictures already.
 const SKIN_PICTURES: [(&str, Skin); 13] = [
@@ -224,44 +262,105 @@ fn choose_flip_clock(session: &mut Session) -> Result<()> {
     close_look(session)
 }
 
-/// The player for the readme: the first picture with the digital clock, the others with the flip clock.
-fn readme_pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
-    let mut out = Vec::new();
-    let mut keep = |name, session: &Session| out.push((name, session.painter.panel().rgb()));
-    let mut session = Session::new(Some(2))?;
+/// The player with a song, the weather and an alarm.
+fn play_sample(sample: &Sample) -> Result<Session> {
+    let mut session = Session::speaking(sample.language, Some(2))?;
     let app = &mut session.app;
     app.set_time(TIME);
     app.set_playing(true, Some((128, Codec::Aac)));
-    app.set_song("The Motels", "Total Control");
-    app.set_weather(Some(Weather { place: "Budapest".to_owned(), celsius: 7, code: 3, wind: 5 }));
+    app.set_song(sample.song.0, sample.song.1);
+    app.set_weather(Some(Weather { place: sample.city.to_owned(), celsius: 7, code: 3, wind: 5 }));
     app.set_alarm(Alarm { on: true, hour: 7, minute: 30, ..Alarm::default() });
     app.set_network(Some("192.168.1.23".to_owned()), Some(-61));
     session.render()?;
+    Ok(session)
+}
+
+/// Moves to the next minute, with the cards of the flip clock on their way.
+fn turn_cards(session: &mut Session) -> Result<()> {
+    session.app.set_time(TIME + 11);
+    session.render()?;
+    session.now += 500;
+    session.render()?;
+    session.app.set_time(TIME + 12);
+    session.render()?;
+    session.now += 120;
+    session.render()
+}
+
+/// The pictures of one readme.
+fn readme_pictures(sample: &Sample) -> Result<Vec<(&'static str, Vec<u8>)>> {
+    let mut out = Vec::new();
+    let mut keep = |name, session: &Session| out.push((name, session.painter.panel().rgb()));
+
+    // The first picture with the digital clock, the skins with the flip clock.
+    let mut session = play_sample(sample)?;
     play_levels(&mut session)?;
-    keep("readme-player", &session);
+    keep("player", &session);
     choose_flip_clock(&mut session)?;
 
     let color = [226, 88, 34];
     let (small, large) = (record(Artwork::SMALL, color)?, record(Artwork::LARGE, color)?);
     session.app.set_cover(Some(Art::new(Artwork { small, large })));
     play_levels(&mut session)?;
-    keep("readme-cover", &session);
+    keep("cover", &session);
     session.app.set_cover(None);
 
     for (name, skin) in [
-        ("readme-aurora", Skin::Aurora),
-        ("readme-matrix", Skin::Matrix),
-        ("readme-rust", Skin::Rust),
-        ("readme-crt", Skin::Synthpop),
+        ("aurora", Skin::Aurora),
+        ("matrix", Skin::Matrix),
+        ("rust", Skin::Rust),
+        ("crt", Skin::Synthpop),
     ] {
         choose_skin(&mut session, skin)?;
-        if name == "readme-crt" {
+        if name == "crt" {
             session.press(CRT)?;
         }
         close_look(&mut session)?;
         play_levels(&mut session)?;
         keep(name, &session);
     }
+
+    // The clocks and the screensavers with the classic skin.
+    let mut session = play_sample(sample)?;
+    choose_flip_clock(&mut session)?;
+    turn_cards(&mut session)?;
+    keep("clock-flip-moving", &session);
+    choose_look(&mut session, CLOCK_FACE)?;
+    close_look(&mut session)?;
+    session.app.set_time(TIME + 58);
+    session.render()?;
+    keep("clock-nixie", &session);
+    for name in ["saver-clock", "saver-spectrum"] {
+        choose_look(&mut session, SAVER)?;
+        close_look(&mut session)?;
+        session.now += 300_000;
+        play_levels(&mut session)?;
+        ensure!(session.app.screen() == Screen::Saver, "the screensaver did not come");
+        keep(name, &session);
+        session.tap(400, 240)?;
+        ensure!(session.app.screen() == Screen::Player, "the screensaver did not end");
+    }
+
+    // A radio of its own: the clocks above are in the next minute.
+    let mut session = play_sample(sample)?;
+    session.tap(42, 206)?;
+    session.tap(500, 205)?;
+    session.tap(340, 148)?;
+    ensure!(session.app.screen() == Screen::Timers, "the timers did not open");
+    keep("timers", &session);
+
+    let mut session = play_sample(sample)?;
+    session.app.set_weather(None);
+    choose_flip_clock(&mut session)?;
+    session.tap(60, 30)?;
+    session.press(Tab::Podcasts.place())?;
+    add_podcasts(&mut session, sample)?;
+    session.press(Pager::wide().place(0))?;
+    add_episodes(&mut session, sample)?;
+    keep("episodes", &session);
+    play_episode(&mut session)?;
+    keep("podcast", &session);
     Ok(out)
 }
 
@@ -360,15 +459,7 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     session.tap(735, 100)?;
     session.tap(735, 100)?;
     keep("clock-flip", &session);
-    // To the next minute, with the cards on their way.
-    session.app.set_time(TIME + 11);
-    session.render()?;
-    session.now += 500;
-    session.render()?;
-    session.app.set_time(TIME + 12);
-    session.render()?;
-    session.now += 120;
-    session.render()?;
+    turn_cards(&mut session)?;
     keep("clock-flip-moving", &session);
 
     let color = [226, 88, 34];
@@ -454,7 +545,6 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     session.tap(735, 437)?;
     keep("stations-favorites", &session);
     out.append(&mut shelf_pictures()?);
-    out.append(&mut readme_pictures()?);
     Ok(out)
 }
 
@@ -462,6 +552,59 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
 fn entry(name: &str, address: String, minutes: Option<u32>) -> Entry {
     let seconds = minutes.map(|minutes| minutes * 60);
     Entry { name: name.to_owned(), address, seconds, ..Entry::default() }
+}
+
+/// Fills the list of podcasts, with pictures.
+fn add_podcasts(session: &mut Session, sample: &Sample) -> Result<()> {
+    let podcast = |(name, host): (&str, &str)| Podcast {
+        name: name.to_owned(),
+        feed: format!("https://{host}/feed"),
+        picture: format!("https://{host}/picture.jpg"),
+    };
+    let [first, second] = sample.podcasts;
+    let podcasts = [(first, "history"), (second, "science")];
+    session.app.set_podcasts(podcasts.map(podcast).into());
+    for color in [[200, 60, 50], [40, 120, 200]] {
+        let address = session.app.missing_logo().context("no picture is missing")?.to_owned();
+        session.app.add_logo(&address, Some(record(Logos::SIZE, color)?));
+    }
+    session.render()
+}
+
+/// Fills the opened podcast; one episode is heard in part and one to the end.
+fn add_episodes(session: &mut Session, sample: &Sample) -> Result<()> {
+    let mut entries: Vec<_> = (0u8..)
+        .zip(sample.episodes)
+        .map(|(index, title)| Entry {
+            date: Some(Date { year: 2026, month: 12, day: 24 - index * 3 }),
+            ..entry(title, format!("https://history/{index}.mp3"), Some(48 + 3 * u32::from(index)))
+        })
+        .collect();
+    entries[3].seconds = None;
+    let mut places = Places::default();
+    places.set_heard("https://history/2.mp3", Heard::Until(1200), None);
+    places.set_heard("https://history/4.mp3", Heard::All, None);
+    session.app.set_places(places);
+    let address = session.app.missing_listing().context("no list is missing")?.to_owned();
+    session.app.set_listing(&address, Some(Listing { entries, picture: String::new() }));
+    session.render()
+}
+
+/// Plays the second episode from the list.
+fn play_episode(session: &mut Session) -> Result<()> {
+    ensure!(
+        session.press(Pager::wide().place(1))? == Some(Command::PlayTrack),
+        "the episode does not play"
+    );
+    session.app.set_playing(true, Some((128, Codec::Mp3)));
+    session.app.set_on_air();
+    session.app.show_song();
+    session.app.set_timeline(0, Some(3063));
+    session.app.set_elapsed(1384);
+    let color = [200, 60, 50];
+    let (small, large) = (record(Artwork::SMALL, color)?, record(Artwork::LARGE, color)?);
+    session.app.set_logo(Some(Art::new(Artwork { small, large })));
+    play_levels(session)
 }
 
 /// Podcasts, the card and what plays from there.
@@ -476,70 +619,16 @@ fn shelf_pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     session.tap(60, 30)?;
     session.tap(tab(Tab::Podcasts).x, tab(Tab::Podcasts).y)?;
     keep("podcasts-none", &session);
-    let podcast = |(name, host): (&str, &str)| Podcast {
-        name: name.to_owned(),
-        feed: format!("https://{host}/feed"),
-        picture: format!("https://{host}/picture.jpg"),
-    };
-    let podcasts = [("The Rest Is History", "history"), ("Наука для всех", "science")];
-    session.app.set_podcasts(podcasts.map(podcast).into());
-    for color in [[200, 60, 50], [40, 120, 200]] {
-        let address = session.app.missing_logo().context("no picture is missing")?.to_owned();
-        session.app.add_logo(&address, Some(record(Logos::SIZE, color)?));
-    }
-    session.render()?;
+    add_podcasts(&mut session, &ENGLISH)?;
     keep("podcasts", &session);
 
     let row = |index| Pager::wide().place(index).center();
     session.tap(row(0).x, row(0).y)?;
     keep("episodes-loading", &session);
-    let titles = [
-        "734. Dickens: The Story That Made Christmas (Part 2)",
-        "733. Dickens: The Story That Made Christmas (Part 1)",
-        "732. The Fall of Rome",
-        "731. Napoleon in Egypt: The Battle of the Pyramids",
-        "730. The First World War",
-        "729. Mozart",
-        "728. The Vikings",
-        "727. Troy",
-    ];
-    let mut entries: Vec<_> = (0u8..)
-        .zip(titles)
-        .map(|(index, title)| Entry {
-            date: Some(Date { year: 2026, month: 12, day: 24 - index * 3 }),
-            ..entry(title, format!("https://history/{index}.mp3"), Some(48 + 3 * u32::from(index)))
-        })
-        .collect();
-    entries[3].seconds = None;
-    let mut places = Places::default();
-    places.set_heard("https://history/2.mp3", Heard::Until(1200), None);
-    places.set_heard("https://history/4.mp3", Heard::All, None);
-    session.app.set_places(places);
-    let address = session.app.missing_listing().context("no list is missing")?.to_owned();
-    session.app.set_listing(&address, Some(Listing { entries, picture: String::new() }));
-    session.render()?;
+    add_episodes(&mut session, &ENGLISH)?;
     keep("episodes", &session);
-    ensure!(
-        session.tap(row(1).x, row(1).y)? == Some(Command::PlayTrack),
-        "the episode does not play"
-    );
-    session.app.set_playing(true, Some((128, Codec::Mp3)));
-    session.app.set_on_air();
-    session.app.show_song();
-    session.app.set_timeline(0, Some(3063));
-    session.app.set_elapsed(1384);
-    let color = [200, 60, 50];
-    let (small, large) = (record(Artwork::SMALL, color)?, record(Artwork::LARGE, color)?);
-    session.app.set_logo(Some(Art::new(Artwork { small, large })));
-    play_levels(&mut session)?;
+    play_episode(&mut session)?;
     keep("player-podcast", &session);
-    choose_flip_clock(&mut session)?;
-    play_levels(&mut session)?;
-    keep("readme-podcast", &session);
-    // Past the tubes back to the digital clock.
-    choose_look(&mut session, CLOCK_FACE)?;
-    session.press(CLOCK_FACE)?;
-    close_look(&mut session)?;
     session.now += 10_000;
     session.app.set_logo(None);
 
@@ -596,22 +685,17 @@ fn main() -> Result<()> {
         _ => bail!("usage: preview [--check] <directory> <readme directory>"),
     };
     let (directory, readme) = (Path::new(directory), Path::new(readme));
-    if !check {
-        fs::create_dir_all(directory)?;
-        fs::create_dir_all(readme)?;
+    let mut folders = vec![(directory.to_owned(), pictures()?)];
+    for sample in [ENGLISH, RUSSIAN] {
+        folders.push((readme.join(sample.folder), readme_pictures(&sample)?));
     }
     let mut changed = Vec::new();
-    for (name, rgb) in pictures()? {
-        let mut paths = Vec::new();
-        if let Some(name) = name.strip_prefix(README_ONLY) {
-            paths.push(readme.join(format!("{name}.png")));
-        } else {
-            paths.push(directory.join(format!("{name}.png")));
-            if README.contains(&name) {
-                paths.push(readme.join(format!("{name}.png")));
-            }
+    for (folder, pictures) in folders {
+        if !check {
+            fs::create_dir_all(&folder)?;
         }
-        for path in paths {
+        for (name, rgb) in pictures {
+            let path = folder.join(format!("{name}.png"));
             if !check {
                 write(&path, &rgb)?;
             } else if read(&path)? != rgb {

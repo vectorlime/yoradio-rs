@@ -10,7 +10,7 @@ on yoRadio-Fusion and
 The project is written in Rust; the decoders of AAC, MP3, Opus and Vorbis are third-party C and C++
 libraries.
 
-![Player screen, drawn with sample data](docs/screenshots/player.png)
+![Player screen, drawn with sample data](docs/screenshots/en/player.png)
 
 > **Work in progress.** The firmware builds, but has not been tested on the board yet. The same
 > interface, network code and decoders run in the simulator on a computer.
@@ -182,14 +182,14 @@ Rust, New Year, Space, Sunset, Night city, Vinyl and Sakura. "Old monitor" in "A
 
 | | |
 |---|---|
-| ![Aurora](docs/screenshots/aurora.png) | ![Matrix](docs/screenshots/matrix.png) |
-| ![Rust](docs/screenshots/rust.png) | ![Synthpop with the effect of an old monitor](docs/screenshots/crt.png) |
+| ![Aurora](docs/screenshots/en/aurora.png) | ![Matrix](docs/screenshots/en/matrix.png) |
+| ![Rust](docs/screenshots/en/rust.png) | ![Synthpop with the effect of an old monitor](docs/screenshots/en/crt.png) |
 
 The clock is chosen in "Appearance" too: digital, with hands, with cards that flip or with nixie tubes.
 
 | | |
 |---|---|
-| ![Flip clock](docs/screenshots/clock-flip-moving.png) | ![Nixie tube clock](docs/screenshots/clock-nixie.png) |
+| ![Flip clock](docs/screenshots/en/clock-flip-moving.png) | ![Nixie tube clock](docs/screenshots/en/clock-nixie.png) |
 
 The strip below the clock shows the spectrum or the levels of both channels, or nothing. A screensaver
 (clock, large spectrum or a dark display) comes after 1, 5, 15 or 30 minutes without a touch; the
@@ -197,7 +197,7 @@ first touch only ends it. It is off at the beginning.
 
 | | |
 |---|---|
-| ![Screensaver with the spectrum](docs/screenshots/saver-spectrum.png) | ![Screensaver with the clock](docs/screenshots/saver-clock.png) |
+| ![Screensaver with the spectrum](docs/screenshots/en/saver-spectrum.png) | ![Screensaver with the clock](docs/screenshots/en/saver-clock.png) |
 
 ## Equalizer
 
@@ -215,7 +215,7 @@ Tap the gear, then "Sleep and alarm".
 The radio gets the time from the internet. After a power cut the alarm only works when it has been
 online again.
 
-![Sleep timer and alarm](docs/screenshots/timers-russian.png)
+![Sleep timer and alarm](docs/screenshots/en/timers.png)
 
 ## Weather
 
@@ -229,7 +229,7 @@ on the web interface, and the display shows the newest 100 episodes of each.
 
 | | |
 |---|---|
-| ![Episodes, sample data](docs/screenshots/episodes.png) | ![A podcast on the player, sample data](docs/screenshots/podcast.png) |
+| ![Episodes, sample data](docs/screenshots/en/episodes.png) | ![A podcast on the player, sample data](docs/screenshots/en/podcast.png) |
 
 - **Files:** MP3, AAC, M4A, M4B, FLAC, Opus, Vorbis and WAV, up to 2 GB each. Apple Lossless does not
   play.
@@ -244,7 +244,7 @@ The alarm still plays the last station.
 
 ## Covers and logos
 
-![Cover beside the clock, drawn with a sample picture](docs/screenshots/cover.png)
+![Cover beside the clock, drawn with a sample picture](docs/screenshots/en/cover.png)
 
 The cover of the song appears beside the clock, otherwise the logo of the station. For this the radio
 sends the artist and the title to the search of Apple (iTunes). Not every song is found, and some
