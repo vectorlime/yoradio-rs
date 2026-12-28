@@ -1,8 +1,8 @@
 # yoradio-rs
 
 Internet radio firmware for the Guition JC8048F550C_I board (ESP32-S31, 5" display, 800×480). A port
-of the C++ project `../online_radio/yoRadio-S31-5inch-main`, which is the reference for behaviour and wiring; do
-not change it.
+of the C++ project yoRadio-S31-5inch, which is the reference for behaviour and wiring; do not change it. It is not
+part of this repository; the copy is in `~/Downloads/yoRadio-S31-5inch-main`. If it is not there, ask for it.
 
 ## Hard rules
 
@@ -14,6 +14,8 @@ not change it.
   `sdkconfig.defaults`.
 - NVS and SPIFFS hold the settings, Wi-Fi networks and stations of the user: never erase the
   partitions. Only a SPIFFS partition that is completely blank is formatted. In NVS write only to the namespace `yoradio-rs`, on SPIFFS only through `storage.rs`.
+- The numbers of `Skin`, `ClockFace`, `Language` and other choices stored on the board never change: a new variant gets
+  a new number.
 - The C++ firmware will not be used any more: no code for compatibility with it.
 
 ## Commands
@@ -21,14 +23,14 @@ not change it.
 | Command | What it does |
 |---|---|
 | `scripts/setup.sh` | once: installs ESP-IDF into `.espressif` (several GB) |
-| `scripts/check.sh` | all checks; required before saying "done" |
+| `scripts/check.sh` | all checks, with `cargo deny` for both `Cargo.lock` files; required before saying "done" |
 | `scripts/check.sh host` | the same without the firmware, for interface changes |
 | `scripts/build.sh` | builds `firmware/build/yoradio.bin` |
 | `cargo run` | simulator: the radio in a window, with sound, the mouse as the finger |
 | `cargo run -- --card <folder>` | the same with a folder in place of the SD card |
 | `cargo run -- --stations` | checks which stations of the built-in list play right now |
 | `scripts/preview.sh` | draws the screens to `out/preview/*.png` |
-| `scripts/preview.sh --accept` | makes the current pictures the reference; look at them first |
+| `scripts/preview.sh --accept` | makes the current pictures the reference and redraws `docs/screenshots`; look at them first |
 | `scripts/flash.sh [port]` | flashes the board, sends it the Wi-Fi networks and shows its log; needs a terminal, run by a human |
 | `scripts/monitor.sh [port]` | restarts the board and shows its log; needs a terminal, run by a human |
 
@@ -48,7 +50,7 @@ sends them to the board over the cable; it needs a terminal, run by a human. Tha
   with a palette, a background, a name and a picture in `tools/preview`.
 - `crates/memory` — taking memory in a way that can fail. Everything between the network and the
   loudspeaker takes it with this crate only: `vec!`, `format!`, `to_owned` and the like restart the radio when
-  there is none (`crates/codecs/tests/exhaustion.rs`).
+  there is none (`crates/codecs/tests/exhaustion.rs`, which runs on macOS only).
 - `crates/net` — addresses, HTTP, song titles, receiving and joining the Wi-Fi networks. The connection itself
   comes from the user of the crate: the firmware or the simulator.
 - `crates/web` — the web interface: answers requests, page in `page/`. Its texts live only in
@@ -94,6 +96,8 @@ sends them to the board over the cable; it needs a terminal, run by a human. Tha
 `sdkconfig` is created from `sdkconfig.defaults` once. After changing the defaults, delete
 `firmware/sdkconfig` and build again.
 
+The version of ESP-IDF is in `scripts/env.sh` and `scripts/env.ps1`: change both together.
+
 `README.md` is the main readme, `README.ru.md` its Russian translation: change both together.
 
 ## How to verify
@@ -101,24 +105,19 @@ sends them to the board over the cable; it needs a terminal, run by a human. Tha
 - Interface change: `scripts/preview.sh`, open the PNG files, then `scripts/check.sh host`.
 - A build and pictures do not prove that the board works. If it was not tested on the board, say so.
 
-## Stages
+## State
 
-1. Display and touch — code complete, **not tested on the board**.
-2. Wi-Fi and sound (MP3, AAC, FLAC, Opus, Vorbis) — code complete, **not tested on the board**. The
-   AAC decoder stays in C++ for now.
-3. Clock, language, time zone and skins — code complete, **not tested on the board**.
-4. Web interface and favorites — code complete, page tested with the simulator, **not tested on the
-   board**.
-5. Equalizer, spectrum and screensavers — code complete, tested with the simulator, **not tested on
-   the board**.
-6. Sleep timer, alarm and weather — code complete, weather tested with the simulator, the timer and
-   the alarm only by unit tests, **not tested on the board**.
-7. Album covers and station logos — code complete, tested with the simulator, **not tested on the
-   board**.
-8. Podcasts, music and audiobooks from the SD card — code complete, tested with the simulator (a folder
-   in place of the card), **not tested on the board**; the driver of the card was never run.
+Everything planned is code complete and **nothing was tested on the board**. What was tested without it:
+
+- With the simulator: web page, equalizer, spectrum, screensavers, weather, album covers, station logos, podcasts,
+  music and audiobooks from the SD card (a folder in place of the card; the driver of the card was never run).
+- Only by unit tests: sleep timer and alarm.
+
+The AAC decoder stays in C++ for now.
 
 Not ported: IR remote, encoders, DLNA, drivers of other displays.
+
+## Hardware
 
 Sound on the board: ES8389, I2C 0x10 on the bus shared with touch; I2S BCLK 54, WS 47, DOUT 56; a
 high level on GPIO 42 turns the amplifier on. The codec is clocked by BCLK: configure it only 300 ms
