@@ -5,7 +5,7 @@ use std::{
     num::NonZero,
     sync::{
         Arc,
-        atomic::{AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
         mpsc::{self, Receiver, Sender, SyncSender, TryRecvError},
     },
     thread,
@@ -24,9 +24,10 @@ use rodio::{
 use yoradio_memory::OutOfMemory;
 use yoradio_net::Url;
 use yoradio_player::{
-    self as station, Deck, Equalizer, PIECE, Program, RATE, Radio, Stopped, level,
+    self as station, Deck, Equalizer, Known, Leveler, Measured, PIECE, Program, RATE, Radio, Start,
+    Stopped, level,
 };
-use yoradio_ui::sound::Gains;
+use yoradio_ui::{playlist::Station, sound::Gains};
 
 use crate::{
     card::{Card, File},
@@ -37,6 +38,8 @@ use crate::{
 const SLICE: Duration = Duration::from_millis(50);
 /// Decoded pieces of 25 ms waiting for the sound device, about 2.5 seconds.
 const QUEUE: usize = 100;
+/// Every program has its own `Measured`, so they need no numbers.
+const RUN: u32 = 0;
 const STEREO: NonZero<u16> = NonZero::<u16>::MIN.saturating_add(1);
 const HZ: NonZero<u32> = NonZero::<u32>::MIN.saturating_add(RATE - 1);
 
@@ -112,6 +115,9 @@ struct Sound {
     equalizer: Equalizer,
     /// The code of its gains.
     gains: Arc<AtomicU32>,
+    leveler: Leveler,
+    leveling: Arc<AtomicBool>,
+    measured: Arc<Measured>,
     /// What has been played, for the display.
     played: Sender<Vec<f32>>,
     heard: Arc<AtomicU32>,
@@ -130,7 +136,12 @@ impl Iterator for Sound {
                     if let Some(gains) = Gains::from_code(self.gains.load(Ordering::Relaxed)) {
                         self.equalizer.set(gains);
                     }
-                    let samples = self.equalizer.apply(&frame).ok()?;
+                    let leveling = self.leveling.load(Ordering::Relaxed);
+                    if let Some(loudness) = self.leveler.measure(&frame, leveling) {
+                        self.measured.set(RUN, loudness);
+                    }
+                    let mut samples = self.equalizer.apply(&frame).ok()?;
+                    self.leveler.apply(&mut samples);
                     // Nobody looks at it any more when the station changes.
                     self.played.send(samples.clone()).ok()?;
                     self.heard.fetch_add(1, Ordering::Relaxed);
@@ -166,6 +177,9 @@ pub struct Player {
     device: MixerDeviceSink,
     volume: u8,
     gains: Arc<AtomicU32>,
+    /// Whether all stations are equally loud.
+    leveling: Arc<AtomicBool>,
+    known: Known,
     card: Card,
     playing: Option<Playing>,
 }
@@ -177,6 +191,9 @@ struct Playing {
     heard: Arc<AtomicU32>,
     output: rodio::Player,
     volume_correction: i8,
+    /// The address of the station.
+    station: Option<String>,
+    measured: Arc<Measured>,
 }
 
 /// By itself `rodio` asks for a size that some devices, such as Bluetooth headphones, refuse.
@@ -198,20 +215,37 @@ impl Player {
         let mut device = open_device()?;
         device.log_on_drop(false);
         let gains = Arc::new(AtomicU32::new(Gains::default().code()));
-        Ok(Self { device, volume, gains, card, playing: None })
+        Ok(Self {
+            device,
+            volume,
+            gains,
+            leveling: Arc::new(AtomicBool::new(true)),
+            known: Known::default(),
+            card,
+            playing: None,
+        })
     }
 
     pub fn play(&mut self, program: Program, volume_correction: i8) {
         let output = rodio::Player::connect_new(self.device.mixer());
-        output.set_volume(level(self.volume, volume_correction));
         let ((sender, events), (samples, frames)) = (mpsc::channel(), mpsc::sync_channel(QUEUE));
         let (played_out, played) = mpsc::channel();
         let heard = Arc::new(AtomicU32::new(0));
+        let station = match &program {
+            Program::Station(url) => Some(url.clone()),
+            Program::Track { .. } | Program::Alarm => None,
+        };
+        let known = station.as_ref().and_then(|url| self.known.get(url));
+        let (mut leveler, measured) = (Leveler::default(), Arc::new(Measured::default()));
+        leveler.begin(Start::of(&program, known), self.leveling.load(Ordering::Relaxed));
         output.append(Sound {
             frames,
             now: Vec::new().into_iter(),
             equalizer: Equalizer::default(),
             gains: Arc::clone(&self.gains),
+            leveler,
+            leveling: Arc::clone(&self.leveling),
+            measured: Arc::clone(&measured),
             played: played_out,
             heard: Arc::clone(&heard),
         });
@@ -223,7 +257,9 @@ impl Player {
             heard: Arc::clone(&heard),
         };
         thread::spawn(move || Deck::default().play(&program, &mut studio));
-        self.playing = Some(Playing { events, played, heard, output, volume_correction });
+        self.playing =
+            Some(Playing { events, played, heard, output, volume_correction, station, measured });
+        self.set_volume(self.volume);
     }
 
     pub fn stop(&mut self) {
@@ -233,12 +269,30 @@ impl Player {
     pub fn set_volume(&mut self, volume: u8) {
         self.volume = volume;
         if let Some(playing) = &self.playing {
-            playing.output.set_volume(level(volume, playing.volume_correction));
+            // Stations that are equally loud need no correction by hand.
+            let leveling = self.leveling.load(Ordering::Relaxed);
+            let correction = if leveling { 0 } else { playing.volume_correction };
+            playing.output.set_volume(level(volume, correction));
         }
     }
 
     pub fn set_equalizer(&self, gains: Gains) {
         self.gains.store(gains.code(), Ordering::Relaxed);
+    }
+
+    pub fn set_leveling(&mut self, on: bool) {
+        self.leveling.store(on, Ordering::Relaxed);
+        self.set_volume(self.volume);
+    }
+
+    /// Remembers how loud the station is, until the window is closed.
+    pub fn learn(&mut self, stations: &[Station]) {
+        let Some(playing) = &self.playing else { return };
+        if let (Some(url), Some(loudness)) = (&playing.station, playing.measured.take(RUN))
+            && self.known.learn(url, loudness, stations)
+        {
+            println!("{url}: {loudness} LUFS");
+        }
     }
 
     /// The next stereo samples that have been played.

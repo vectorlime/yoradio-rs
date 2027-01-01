@@ -111,6 +111,7 @@ li .title {
   overflow-wrap: anywhere;
 }
 li small { display: block; color: var(--pale); }
+body:not(.leveling) .leveled { display: none; }
 li .number { width: 1.6em; color: var(--pale); font-size: 14px; text-align: right; }
 .icon { flex: none; width: 44px; padding: 0; border: 0; background: none; }
 li .icon { color: var(--pale); }

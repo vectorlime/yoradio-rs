@@ -97,6 +97,8 @@ pub enum Command {
     SetLocale(Locale),
     SetLook(Look),
     SetEqualizer(Gains),
+    /// Whether all stations are equally loud.
+    SetLeveling(bool),
     SetAlarm(Alarm),
     /// Make a sound without a station.
     Ring,
@@ -165,6 +167,8 @@ pub struct App {
     skins: Skins,
     gains: Gains,
     equalizer: Equalizer,
+    /// All stations are equally loud.
+    leveling: bool,
     meter: Meter,
     saver: Screensaver,
     touched_at: u64,
@@ -228,6 +232,7 @@ impl App {
             skins: Skins::new(strings),
             gains: Gains::default(),
             equalizer: Equalizer::new(strings),
+            leveling: true,
             meter: Meter::default(),
             saver: Screensaver::default(),
             touched_at: 0,
@@ -392,6 +397,16 @@ impl App {
     /// The equalizer of the last run.
     pub fn set_equalizer(&mut self, gains: Gains) {
         self.gains = gains;
+    }
+
+    /// Whether all stations are equally loud, as in the last run.
+    pub const fn set_leveling(&mut self, on: bool) {
+        self.leveling = on;
+    }
+
+    /// Whether all stations are equally loud; the corrections by hand do not count then.
+    pub const fn leveling(&self) -> bool {
+        self.leveling
     }
 
     fn change_equalizer(&mut self, gains: Gains) -> Option<Command> {
@@ -963,6 +978,10 @@ impl App {
                     self.open(Screen::Equalizer, now);
                     None
                 }
+                settings::Choice::Leveling => {
+                    self.leveling = !self.leveling;
+                    Some(Command::SetLeveling(self.leveling))
+                }
                 settings::Choice::Zones => {
                     self.zones.open(self.locale.zone);
                     self.open(Screen::Zones, now);
@@ -1200,7 +1219,7 @@ impl App {
             }
             Screen::Settings => {
                 painter.set_layer(Layer::Plain);
-                self.settings.render(painter, self.locale, minute)
+                self.settings.render(painter, self.locale, self.leveling, minute)
             }
             Screen::Zones => {
                 painter.set_layer(Layer::Plain);
@@ -1578,6 +1597,16 @@ mod tests {
         assert_eq!(app.touch(Some(Point { x: 560, y: 150 }), 2015), None, "on a button");
         assert_eq!(app.touch(None, 2090), None);
         assert_eq!(tap(&mut app, 730, 100, 3000), None);
+        assert_eq!(app.screen(), Screen::Settings);
+    }
+
+    #[test]
+    fn stations_are_equally_loud_unless_it_is_turned_off() {
+        let mut app = app(Some(1));
+        app.open(Screen::Settings, 0);
+        let Point { x, y } = settings::LEVELING.center();
+        assert_eq!(tap(&mut app, x, y, 1000), Some(Command::SetLeveling(false)));
+        assert_eq!(tap(&mut app, x, y, 2000), Some(Command::SetLeveling(true)));
         assert_eq!(app.screen(), Screen::Settings);
     }
 

@@ -69,7 +69,8 @@ sends them to the board over the cable; it needs a terminal, run by a human. Tha
 - `crates/player` — playback shared by the board and the simulator: receiving, decoding, resampling
   to 48 kHz, equalizer, spectrum, volume, retry after an interruption, what to show on the display.
   `track.rs` plays files from any moment, `layout.rs` and `mp4.rs` find the moment in them; damaged files
-  must not panic (`tests/tracks.rs`).
+  must not panic (`tests/tracks.rs`). `leveler.rs` makes all stations equally loud, `known.rs` remembers how
+  loud each one was.
 - `firmware/app` — the hardware: display, backlight, touch, settings, Wi-Fi, sound, main loop. Pins
   are in `board.rs`. Sound runs in two tasks on the second core (`player.rs`): receiver with decoder,
   and output to I2S. The SD card is in `card.rs`; the fetcher mounts it when a folder is opened.

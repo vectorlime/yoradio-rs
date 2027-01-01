@@ -96,6 +96,7 @@ fn command(command: Command, app: &mut App, player: &mut Player) {
         }
         Command::SetVolume(volume) => player.set_volume(volume),
         Command::SetEqualizer(gains) => player.set_equalizer(gains),
+        Command::SetLeveling(on) => player.set_leveling(on),
         Command::Ring => {
             player.play(Program::Alarm, 0);
             show_ringing(app);
@@ -172,6 +173,7 @@ fn window(card: Option<PathBuf>) -> Result<()> {
             }
         }
         app.set_elapsed(player.elapsed());
+        player.learn(app.stations());
         app.set_network(Some("127.0.0.1:8080".to_owned()), None);
         app.set_time(u32::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs())?);
         if let Some(next) = app.tick(now) {

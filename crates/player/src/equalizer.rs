@@ -15,11 +15,11 @@ const FOLLOW: f32 = 0.002;
 /// Where the loudest frequency is looked for: from 40 Hz in steps of a third of an octave.
 const PROBES: i32 = 27;
 
-/// A filter for one band (the peaking filter of the "Audio EQ Cookbook").
+/// A filter of the second order.
 #[derive(Clone, Copy, Default)]
-struct Filter {
-    b: [f32; 3],
-    a: [f32; 2],
+pub struct Filter {
+    pub b: [f32; 3],
+    pub a: [f32; 2],
 }
 
 fn angle(frequency: f32) -> f32 {
@@ -27,6 +27,7 @@ fn angle(frequency: f32) -> f32 {
 }
 
 impl Filter {
+    /// For one band: the peaking filter of the "Audio EQ Cookbook".
     fn new(frequency: u16, gain: i8) -> Self {
         let w = angle(f32::from(frequency));
         let amplitude = powf(10.0, f32::from(gain) / 40.0);
@@ -39,7 +40,7 @@ impl Filter {
         }
     }
 
-    fn run(&self, state: &mut [f32; 2], x: f32) -> f32 {
+    pub fn run(&self, state: &mut [f32; 2], x: f32) -> f32 {
         let y = self.b[0] * x + state[0];
         state[0] = self.b[1] * x - self.a[0] * y + state[1];
         state[1] = self.b[2] * x - self.a[1] * y;

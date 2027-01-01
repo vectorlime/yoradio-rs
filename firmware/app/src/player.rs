@@ -1,15 +1,16 @@
 //! Plays stations and files with two tasks: one receives and decodes, the other feeds the loudspeaker.
 
-use alloc::{sync::Arc, vec::Vec};
-use core::sync::atomic::{AtomicU32, Ordering};
+use alloc::{string::String, sync::Arc, vec::Vec};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use log::{info, warn};
 use yoradio_memory::OutOfMemory;
 use yoradio_net::Url;
 use yoradio_player::{
-    self as station, Deck, Equalizer, Fader, Heard, PIECE, Program, RATE, Radio, Stopped, level,
+    self as station, Deck, Equalizer, Fader, Heard, Known, Leveler, Measured, PIECE, Program, RATE,
+    Radio, Start, Stopped, level,
 };
-use yoradio_ui::sound::Gains;
+use yoradio_ui::{playlist::Station, sound::Gains};
 
 use crate::{
     card::File,
@@ -60,6 +61,12 @@ struct Wish {
     level: AtomicU32,
     /// The code of the gains of the equalizer.
     equalizer: AtomicU32,
+    /// Whether all stations are equally loud.
+    leveling: AtomicBool,
+    /// The code of the `Start` of the current run.
+    start: AtomicU32,
+    /// How loud the current run is.
+    measured: Measured,
 }
 
 impl Wish {
@@ -75,11 +82,14 @@ pub struct Player {
     played: Arc<Queue<Vec<f32>>>,
     volume: u8,
     volume_correction: i8,
+    known: Known,
+    /// The address of the current station.
+    station: Option<String>,
 }
 
 impl Player {
     /// Takes a moment: the codec has to start.
-    pub fn new(bus: &Bus, volume: u8, gains: Gains) -> Result<Self, Error> {
+    pub fn new(bus: &Bus, volume: u8, gains: Gains, known: Known) -> Result<Self, Error> {
         let sound = Sound::new(bus)?;
         let wish = Arc::new(Wish::default());
         let programs = Arc::new(Queue::new(1)?);
@@ -95,7 +105,16 @@ impl Player {
         let events_out = Arc::clone(&events);
         RECEIVER.start(move || receive(&from, &events_out, &frames, &run))?;
 
-        let mut player = Self { wish, programs, events, played, volume, volume_correction: 0 };
+        let mut player = Self {
+            wish,
+            programs,
+            events,
+            played,
+            volume,
+            volume_correction: 0,
+            known,
+            station: None,
+        };
         player.set_volume(volume);
         player.set_equalizer(gains);
         Ok(player)
@@ -104,6 +123,13 @@ impl Player {
     pub fn play(&mut self, program: Program, volume_correction: i8) {
         self.volume_correction = volume_correction;
         self.set_volume(self.volume);
+        self.station = match &program {
+            Program::Station(url) => Some(url.clone()),
+            Program::Track { .. } | Program::Alarm => None,
+        };
+        let known = self.station.as_ref().and_then(|url| self.known.get(url));
+        // Before the run: the speaker looks at it when the run begins.
+        self.wish.start.store(Start::of(&program, known).code(), Ordering::Relaxed);
         let run = self.next_run();
         // One that the receiver has not looked at yet is out of date.
         self.programs.receive(0);
@@ -119,12 +145,26 @@ impl Player {
 
     pub fn set_volume(&mut self, volume: u8) {
         self.volume = volume;
-        let level = level(volume, self.volume_correction);
+        // Stations that are equally loud need no correction by hand.
+        let leveling = self.wish.leveling.load(Ordering::Relaxed);
+        let level = level(volume, if leveling { 0 } else { self.volume_correction });
         self.wish.level.store(level.to_bits(), Ordering::Relaxed);
     }
 
     pub fn set_equalizer(&self, gains: Gains) {
         self.wish.equalizer.store(gains.code(), Ordering::Relaxed);
+    }
+
+    pub fn set_leveling(&mut self, on: bool) {
+        self.wish.leveling.store(on, Ordering::Relaxed);
+        self.set_volume(self.volume);
+    }
+
+    /// Remembers how loud the current station is. Returns the text to save when that is new.
+    pub fn learn(&mut self, stations: &[Station]) -> Option<String> {
+        let url = self.station.as_ref()?;
+        let loudness = self.wish.measured.take(self.wish.run.load(Ordering::Acquire))?;
+        self.known.learn(url, loudness, stations).then(|| self.known.text())
     }
 
     /// The next stereo samples that have been played, before the volume was applied.
@@ -262,7 +302,7 @@ fn speak(
     wish: &Wish,
 ) -> ! {
     let (mut fader, mut output) = (Fader::default(), Vec::new());
-    let mut equalizer = Equalizer::default();
+    let (mut equalizer, mut leveler, mut leveled) = (Equalizer::default(), Leveler::default(), 0);
     // Collects frames first, at the start and whenever the network was too slow.
     let mut collecting = true;
     loop {
@@ -282,11 +322,20 @@ fn speak(
             fader.silence();
             continue;
         }
+        let leveling = wish.leveling.load(Ordering::Relaxed);
+        if leveled != run {
+            leveled = run;
+            leveler.begin(Start::from_code(wish.start.load(Ordering::Relaxed)), leveling);
+        }
+        if let Some(loudness) = leveler.measure(&samples, leveling) {
+            wish.measured.set(run, loudness);
+        }
         if let Some(gains) = Gains::from_code(wish.equalizer.load(Ordering::Relaxed)) {
             equalizer.set(gains);
         }
         let level = f32::from_bits(wish.level.load(Ordering::Relaxed));
-        let samples = equalizer.apply(&samples).and_then(|samples| {
+        let samples = equalizer.apply(&samples).and_then(|mut samples| {
+            leveler.apply(&mut samples);
             fader.apply(level, &samples, &mut output)?;
             Ok(samples)
         });

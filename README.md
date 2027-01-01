@@ -139,7 +139,7 @@ flash, log of the board, simulator. The pioarduino extension cannot build this p
 |---|---|
 | Bottom buttons | stations, podcasts and SD card; previous, play/stop, next |
 | Tap the station number | station list |
-| Tap the gear | settings: language, time zone, sleep timer and alarm, equalizer, appearance |
+| Tap the gear | settings: language, time zone, sleep timer and alarm, equalizer, appearance, same volume for all stations |
 | Tap the star | adds the station to the favorites or removes it |
 | Tap the star in the station list | shows only the favorites |
 | Tap the cover beside the clock | shows it on the whole display; another tap closes it |
@@ -203,6 +203,15 @@ first touch only ends it. It is off at the beginning.
 
 Tap the gear, then "Equalizer". Move the five sliders by up to 12 dB or choose a ready setting. When
 bands get louder, everything else gets quieter, so that nothing is distorted.
+
+## Same volume for all stations
+
+Some stations send their sound quieter, others louder. The radio measures each one and evens out the volume, by
+at most 12 dB either way. A new station needs a few seconds; after that its loudness is remembered. Files,
+podcasts and the alarm are not changed.
+
+To turn it off, tap the gear, then "Same volume for all stations". The volume corrections
+set for stations in the web interface apply then; they are shown in the list below the name.
 
 ## Sleep timer and alarm
 

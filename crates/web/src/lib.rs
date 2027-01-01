@@ -167,6 +167,8 @@ struct Playing<'a> {
     title: &'a str,
     playing: bool,
     volume: u8,
+    /// All stations are equally loud, and their corrections do not count.
+    leveling: bool,
     /// In the home network; `None` without a connection.
     address: Option<&'a str>,
 }
@@ -245,6 +247,7 @@ fn get(path: &str, app: &App, host: &impl Host) -> Answer {
                 title: &view.title,
                 playing: view.playing,
                 volume: view.volume,
+                leveling: app.leveling(),
                 address: view.ip.as_deref(),
             })
         }
@@ -584,6 +587,14 @@ mod tests {
         }
         assert_eq!(send(&mut radio, "/api/stop", ""), (Status::Ok, Some(Command::Stop)));
         assert_eq!(send(&mut radio, "/api/nothing", "").0, Status::NotFound);
+    }
+
+    #[test]
+    fn the_page_knows_whether_corrections_count() {
+        let mut radio = radio();
+        assert!(load(&mut radio, "/api/playing").contains(r#""leveling":true"#));
+        radio.0.set_leveling(false);
+        assert!(load(&mut radio, "/api/playing").contains(r#""leveling":false"#));
     }
 
     #[test]

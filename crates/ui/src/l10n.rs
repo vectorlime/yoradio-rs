@@ -85,6 +85,8 @@ pub struct Strings {
     skin: &'static str,
     pub crt: &'static str,
     pub equalizer: &'static str,
+    /// Whether all stations are equally loud.
+    pub leveling: &'static str,
     /// The screen with the sleep timer and the alarm.
     pub timers: &'static str,
     pub alarm: &'static str,
@@ -284,6 +286,7 @@ pub static EN: Strings = Strings {
     skin: "Skin",
     crt: "Old monitor",
     equalizer: "Equalizer",
+    leveling: "Same volume for all stations",
     timers: "Sleep and alarm",
     alarm: "Alarm",
     on: "On",
@@ -437,6 +440,7 @@ pub static RU: Strings = Strings {
     skin: "Тема",
     crt: "ЭЛТ-монитор",
     equalizer: "Эквалайзер",
+    leveling: "Одинаковая громкость станций",
     timers: "Сон и будильник",
     alarm: "Будильник",
     on: "Включён",

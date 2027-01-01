@@ -29,6 +29,8 @@ const CLOCK: &CStr = c"clock";
 const METER: &CStr = c"meter";
 const SAVER: &CStr = c"saver";
 const DELAY: &CStr = c"saver-delay";
+/// Whether all stations are equally loud.
+const LEVELING: &CStr = c"leveling";
 const EQUALIZER: &CStr = c"equalizer";
 const ALARM: &CStr = c"alarm";
 /// When the alarm was over or changed last.
@@ -47,6 +49,7 @@ struct Values {
     locale: Locale,
     look: Look,
     gains: Gains,
+    leveling: bool,
     alarm: Alarm,
     alarm_over: Option<u32>,
 }
@@ -59,6 +62,7 @@ impl Default for Values {
             locale: Locale::default(),
             look: Look::default(),
             gains: Gains::default(),
+            leveling: true,
             alarm: Alarm::default(),
             alarm_over: None,
         }
@@ -126,6 +130,7 @@ fn read(nvs: NvsHandle) -> Result<Values, Error> {
             delay: read_u8(nvs, DELAY)?.and_then(Delay::from_code).unwrap_or_default(),
         },
         gains: read_u32(nvs, EQUALIZER)?.and_then(Gains::from_code).unwrap_or_default(),
+        leveling: read_u8(nvs, LEVELING)?.is_none_or(|on| on != 0),
         alarm: read_u32(nvs, ALARM)?.and_then(Alarm::from_code).unwrap_or_default(),
         alarm_over: read_u32(nvs, ALARM_OVER)?,
     })
@@ -189,6 +194,7 @@ fn write(nvs: NvsHandle, values: &Values) -> Result<(), Error> {
     write_u8(nvs, SAVER, values.look.saver.code())?;
     write_u8(nvs, DELAY, values.look.delay.code())?;
     write_u32(nvs, EQUALIZER, values.gains.code())?;
+    write_u8(nvs, LEVELING, u8::from(values.leveling))?;
     write_u32(nvs, ALARM, values.alarm.code())?;
     if let Some(over) = values.alarm_over {
         write_u32(nvs, ALARM_OVER, over)?;
@@ -278,6 +284,15 @@ impl Settings {
 
     pub const fn set_gains(&mut self, gains: Gains, now: u64) {
         self.values.gains = gains;
+        self.changed_at = Some(now);
+    }
+
+    pub const fn leveling(&self) -> bool {
+        self.values.leveling
+    }
+
+    pub const fn set_leveling(&mut self, on: bool, now: u64) {
+        self.values.leveling = on;
         self.changed_at = Some(now);
     }
 

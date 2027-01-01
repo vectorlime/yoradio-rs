@@ -1,4 +1,5 @@
-//! The lists of the user on the SPIFFS partition: stations, podcasts, and places in files.
+//! The lists of the user on the SPIFFS partition: stations, podcasts, places in files, and the
+//! loudness of the stations.
 
 use alloc::{borrow::Cow, string::String, vec, vec::Vec};
 use core::ffi::CStr;
@@ -24,6 +25,9 @@ pub const PODCASTS: Document =
 /// How much was heard of the files.
 pub const PLACES: Document =
     Document { path: c"/spiffs/data/places.csv", new: c"/spiffs/data/places.new" };
+/// How loud the stations are.
+pub const LOUDNESS: Document =
+    Document { path: c"/spiffs/data/loudness.csv", new: c"/spiffs/data/loudness.new" };
 
 const CHUNK: u32 = 512;
 /// Of the flash.

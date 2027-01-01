@@ -189,6 +189,7 @@ function showPlaying() {
   $("song").textContent = [now.artist, now.title].filter(Boolean).join(" – ");
   setIcon($("play"), now.playing ? "stop" : "play", now.playing ? text.stop : text.play);
   document.body.classList.toggle("playing", now.playing);
+  document.body.classList.toggle("leveling", now.leveling);
   showArt();
   if (!volumeTimer && document.activeElement !== $("volume")) $("volume").value = now.volume;
   $("percent").textContent = `${$("volume").value}%`;
@@ -221,7 +222,10 @@ function showStations() {
       element("span", { className: "number" }, String(index + 1)),
       avatar(station.name, station.logo),
       element("button", { type: "button", className: "title", onclick: () => play(index + 1) },
-        station.name),
+        station.name, station.volume
+          ? element("small", {}, `${text.correction}: ${station.volume > 0 ? "+" : "−"}${Math.abs(station.volume)}`,
+            element("span", { className: "leveled" }, text.noEffect))
+          : ""),
       icon("star", text.favorite, () => {
         const stations = structuredClone(state.stations);
         stations[index].favorite = !station.favorite;

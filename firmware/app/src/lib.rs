@@ -34,7 +34,8 @@ use log::{error, info, warn};
 use yoradio_extras::Extras;
 use yoradio_net::{station, wifi::Network};
 use yoradio_player::{
-    Analyzer, Event, Program, show_connecting, show_event, show_failure, show_ringing, show_stopped,
+    Analyzer, Event, Known, Program, show_connecting, show_event, show_failure, show_ringing,
+    show_stopped,
 };
 use yoradio_ui::{
     app::{App, Command},
@@ -87,6 +88,7 @@ fn run() -> Result<(), Error> {
         settings.volume(),
     );
     app.set_equalizer(settings.gains());
+    app.set_leveling(settings.leveling());
     app.set_alarm(settings.alarm());
     app.set_alarm_over(settings.alarm_over());
     app.set_podcasts(parse_podcasts(&storage::PODCASTS.load().unwrap_or_default()));
@@ -129,8 +131,12 @@ fn run() -> Result<(), Error> {
         }
     };
     let mut clock = Clock::default();
-    let mut player = match Player::new(&bus, settings.volume(), settings.gains()) {
-        Ok(player) => Some(player),
+    let known = Known::parse(&storage::LOUDNESS.load().unwrap_or_default());
+    let mut player = match Player::new(&bus, settings.volume(), settings.gains(), known) {
+        Ok(mut player) => {
+            player.set_leveling(settings.leveling());
+            Some(player)
+        }
         Err(error) => {
             error!("no sound: {error}");
             None
@@ -211,8 +217,11 @@ fn run() -> Result<(), Error> {
             app.set_network(link.address, link.signal_dbm);
             app.set_setup(link.setup);
         }
-        if let Some(player) = &player {
+        if let Some(player) = &mut player {
             app.set_elapsed(player.elapsed());
+            if let Some(text) = player.learn(app.stations()) {
+                save(&storage::LOUDNESS, &text);
+            }
         }
         if let Some(utc) = clock::now() {
             app.set_time(utc);
@@ -341,6 +350,12 @@ fn execute(
             settings.set_gains(gains, now);
             if let Some(player) = player {
                 player.set_equalizer(gains);
+            }
+        }
+        Command::SetLeveling(on) => {
+            settings.set_leveling(on, now);
+            if let Some(player) = player {
+                player.set_leveling(on);
             }
         }
         Command::SetAlarm(alarm) => settings.set_alarm(alarm, now),

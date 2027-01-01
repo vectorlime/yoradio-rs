@@ -25,6 +25,8 @@ pub const APPEARANCE: Rect = pager::cell(1, 1);
 pub const TIMERS: Rect = pager::wide_cell(2);
 /// Opens the time zones.
 pub const ZONES: Rect = pager::wide_cell(3);
+/// Makes all stations equally loud, or not.
+pub const LEVELING: Rect = pager::wide_cell(4);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Choice {
@@ -34,12 +36,13 @@ pub enum Choice {
     Equalizer,
     Timers,
     Zones,
+    Leveling,
     Language(Language),
 }
 
 #[derive(Default)]
 pub struct Settings {
-    shown: Option<(Locale, Minute)>,
+    shown: Option<(Locale, bool, Minute)>,
 }
 
 impl Settings {
@@ -57,6 +60,7 @@ impl Settings {
             (EQUALIZER, Choice::Equalizer),
             (TIMERS, Choice::Timers),
             (ZONES, Choice::Zones),
+            (LEVELING, Choice::Leveling),
         ]
         .into_iter()
         .find(|(rect, _)| rect.contains(p))
@@ -67,19 +71,20 @@ impl Settings {
         &mut self,
         painter: &mut Painter<P>,
         locale: Locale,
+        leveling: bool,
         minute: Minute,
     ) -> Result<(), P::Error> {
-        let last = self.shown.replace((locale, minute));
-        let draw = |canvas: &mut Canvas| draw(canvas, locale, minute);
+        let last = self.shown.replace((locale, leveling, minute));
+        let draw = |canvas: &mut Canvas| draw(canvas, locale, leveling, minute);
         match last {
-            Some(last) if last == (locale, minute) => Ok(()),
-            Some((last, _)) if last == locale => painter.paint(CLOCK, draw),
+            Some(last) if last == (locale, leveling, minute) => Ok(()),
+            Some((old, was, _)) if (old, was) == (locale, leveling) => painter.paint(CLOCK, draw),
             _ => painter.paint(Rect::SCREEN, draw),
         }
     }
 }
 
-fn draw(canvas: &mut Canvas, locale: Locale, minute: Minute) {
+fn draw(canvas: &mut Canvas, locale: Locale, leveling: bool, minute: Minute) {
     let strings = locale.language.strings();
     canvas.gear(ICON, canvas.palette.text);
     ferris::draw(canvas);
@@ -98,6 +103,8 @@ fn draw(canvas: &mut Canvas, locale: Locale, minute: Minute) {
         pager::draw_cell(canvas, rect, false);
         canvas.text_center(&SANS_22, text, rect, canvas.palette.text);
     }
+    pager::draw_cell(canvas, LEVELING, leveling);
+    canvas.text_center(&SANS_22, strings.leveling, LEVELING, canvas.palette.text);
 }
 
 fn zone_label(Locale { language, zone }: Locale) -> String {
@@ -118,13 +125,15 @@ mod tests {
         assert_eq!(Settings::tap(EQUALIZER.center()), Choice::Equalizer);
         assert_eq!(Settings::tap(TIMERS.center()), Choice::Timers);
         assert_eq!(Settings::tap(ZONES.center()), Choice::Zones);
+        assert_eq!(Settings::tap(LEVELING.center()), Choice::Leveling);
         assert_eq!(Settings::tap(BACK.center()), Choice::Back);
         assert_eq!(Settings::tap(pager::cell(0, 5).center()), Choice::Nothing);
     }
 
     #[test]
-    fn every_zone_fits() {
+    fn everything_fits() {
         for language in Language::ALL {
+            assert!(SANS_22.width(language.strings().leveling) <= LEVELING.w - 32);
             for zone in Zone::ALL {
                 let label = zone_label(Locale { language, zone });
                 assert!(SANS_22.width(&label) <= ZONES.w - 32, "{label}");

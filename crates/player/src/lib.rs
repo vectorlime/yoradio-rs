@@ -11,7 +11,9 @@ mod display;
 mod equalizer;
 mod heard;
 mod id3;
+mod known;
 mod layout;
+mod leveler;
 mod mp4;
 mod resampler;
 mod track;
@@ -32,6 +34,8 @@ pub use crate::{
     display::{show_connecting, show_event, show_failure, show_ringing, show_stopped},
     equalizer::Equalizer,
     heard::Heard,
+    known::Known,
+    leveler::{Leveler, Measured, Start},
     resampler::Resampler,
     volume::{Fader, level},
 };
