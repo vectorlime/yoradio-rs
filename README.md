@@ -30,6 +30,7 @@ libraries.
 | Album covers, station logos | written, tested in the simulator, not on the board |
 | Podcasts | written, tested in the simulator, not on the board |
 | Music and audiobooks from an SD card | written, tested in the simulator with a folder, not with a card |
+| Bluetooth speaker | written, covered by automatic tests, not tested on the board |
 
 IR remotes, rotary encoders, DLNA and other displays are not supported.
 
@@ -139,6 +140,7 @@ flash, log of the board, simulator. The pioarduino extension cannot build this p
 |---|---|
 | Bottom buttons | stations, podcasts and SD card; previous, play/stop, next |
 | Tap the station number | station list |
+| Tap the Bluetooth sign | Bluetooth speakers |
 | Tap the gear | settings: language, time zone, sleep timer and alarm, equalizer, appearance, same volume for all stations |
 | Tap the star | adds the station to the favorites or removes it |
 | Tap the star in the station list | shows only the favorites |
@@ -212,6 +214,22 @@ podcasts and the alarm are not changed.
 
 To turn it off, tap the gear, then "Same volume for all stations". The volume corrections
 set for stations in the web interface apply then; they are shown in the list below the name.
+
+## Bluetooth speaker
+
+Tap the Bluetooth sign at the top right, turn on pairing mode on the speaker and tap its name in the list.
+The sound moves to the speaker, and the built-in loudspeaker is silent.
+
+| Sign | Meaning |
+|---|---|
+| grey | no speaker is chosen |
+| with a blue border | the chosen speaker is not connected |
+| blue | the speaker is connected |
+
+The radio remembers the speaker and connects again after it was off; until then the built-in loudspeaker plays.
+To disconnect, tap the name of the speaker again. The alarm sounds on the speaker too when it is connected.
+
+![Bluetooth speakers, sample data](docs/screenshots/en/bluetooth.png)
 
 ## Sleep timer and alarm
 

@@ -4,6 +4,7 @@ use alloc::{string::String, sync::Arc, vec::Vec};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use log::{info, warn};
+use yoradio_bluetooth::Output;
 use yoradio_memory::OutOfMemory;
 use yoradio_net::Url;
 use yoradio_player::{
@@ -13,12 +14,13 @@ use yoradio_player::{
 use yoradio_ui::{playlist::Station, sound::Gains};
 
 use crate::{
+    bluetooth::Wireless,
     card::File,
     connection::{Audience, Connection, Failure},
     error::Error,
     i2c::Bus,
     queue::{FOREVER, Queue},
-    sound::Sound,
+    sound::{self, Sound},
     task::{self, Task},
 };
 
@@ -32,13 +34,15 @@ const COLLECT_MS: u32 = 10;
 const EVENTS: u32 = 8;
 /// Pieces that have been played and not measured yet; when there are more, they are left out.
 const PLAYED: u32 = 4;
+/// Changes of the way of the sound that were not looked at yet.
+const OUTPUTS: u32 = 4;
 
 /// Opus needs some 18 KB of the stack, encrypted connections are the next.
 const RECEIVER: Task =
     Task { name: c"receiver", stack: 40 * 1024, priority: 4, core: task::SECOND_CORE };
 /// Must never wait for the decoder.
 const SPEAKER: Task =
-    Task { name: c"speaker", stack: 6 * 1024, priority: 5, core: task::SECOND_CORE };
+    Task { name: c"speaker", stack: 8 * 1024, priority: 5, core: task::SECOND_CORE };
 
 pub type Event = station::Event<Failure>;
 
@@ -80,6 +84,9 @@ pub struct Player {
     programs: Arc<Queue<Of<Program>>>,
     events: Arc<Queue<Of<Event>>>,
     played: Arc<Queue<Vec<f32>>>,
+    outputs: Arc<Queue<Output>>,
+    /// The last one that was sent there.
+    output: Output,
     volume: u8,
     volume_correction: i8,
     known: Known,
@@ -97,10 +104,11 @@ impl Player {
         let frames = Arc::new(Queue::new(FRAMES)?);
 
         let played = Arc::new(Queue::new(PLAYED)?);
+        let outputs = Arc::new(Queue::new(OUTPUTS)?);
 
         let (from, to, run) = (Arc::clone(&frames), sound, Arc::clone(&wish));
-        let played_out = Arc::clone(&played);
-        SPEAKER.start(move || speak(&from, to, &played_out, &run))?;
+        let (played_out, outputs_in) = (Arc::clone(&played), Arc::clone(&outputs));
+        SPEAKER.start(move || speak(&from, (to, &outputs_in), &played_out, &run))?;
         let (from, run) = (Arc::clone(&programs), Arc::clone(&wish));
         let events_out = Arc::clone(&events);
         RECEIVER.start(move || receive(&from, &events_out, &frames, &run))?;
@@ -110,6 +118,8 @@ impl Player {
             programs,
             events,
             played,
+            outputs,
+            output: Output::default(),
             volume,
             volume_correction: 0,
             known,
@@ -149,6 +159,14 @@ impl Player {
         let leveling = self.wish.leveling.load(Ordering::Relaxed);
         let level = level(volume, if leveling { 0 } else { self.volume_correction });
         self.wish.level.store(level.to_bits(), Ordering::Relaxed);
+    }
+
+    /// Where the sound goes from now on. To be called regularly.
+    pub fn set_output(&mut self, output: Output) {
+        // A full queue has room the next time.
+        if output != self.output && self.outputs.send(output, 0).is_ok() {
+            self.output = output;
+        }
     }
 
     pub fn set_equalizer(&self, gains: Gains) {
@@ -295,9 +313,36 @@ fn receive(
     }
 }
 
+/// The way of the sound out of the radio.
+enum Way {
+    BuiltIn,
+    /// The speaker is not ready yet.
+    Waiting,
+    Wireless(Wireless),
+}
+
+impl Way {
+    fn new(output: Output) -> Self {
+        if let Err(error) = sound::amplifier(output == Output::BuiltIn) {
+            warn!("amplifier: {error}");
+        }
+        match output {
+            Output::BuiltIn => Self::BuiltIn,
+            Output::Waiting => Self::Waiting,
+            Output::Speaker(stream) => Wireless::new(stream).map_or_else(
+                |OutOfMemory| {
+                    warn!("no memory for the Bluetooth speaker");
+                    Self::Waiting
+                },
+                Self::Wireless,
+            ),
+        }
+    }
+}
+
 fn speak(
     frames: &Queue<Of<Vec<i16>>>,
-    mut sound: Sound,
+    (mut sound, outputs): (Sound, &Queue<Output>),
     played: &Queue<Vec<f32>>,
     wish: &Wish,
 ) -> ! {
@@ -305,7 +350,16 @@ fn speak(
     let (mut equalizer, mut leveler, mut leveled) = (Equalizer::default(), Leveler::default(), 0);
     // Collects frames first, at the start and whenever the network was too slow.
     let mut collecting = true;
+    let mut way = Way::BuiltIn;
     loop {
+        while let Some(output) = outputs.receive(0) {
+            way = Way::new(output);
+            fader.silence();
+        }
+        if matches!(way, Way::Waiting) {
+            task::sleep_ms(COLLECT_MS);
+            continue;
+        }
         let run = wish.run.load(Ordering::Acquire);
         let ending = wish.ending.load(Ordering::Acquire) == run;
         if collecting && frames.len() < if ending { 1 } else { FIRST_FRAMES } {
@@ -346,7 +400,11 @@ fn speak(
             wish.heard.count(run);
             continue;
         };
-        if let Err(error) = sound.write(&output) {
+        let written = match &mut way {
+            Way::Wireless(wireless) => wireless.write(&output),
+            Way::BuiltIn | Way::Waiting => sound.write(&output),
+        };
+        if let Err(error) = written {
             warn!("sound: {error}");
         }
         wish.heard.count(run);

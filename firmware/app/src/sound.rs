@@ -68,7 +68,8 @@ impl Sound {
     }
 }
 
-fn amplifier(on: bool) -> Result<(), Error> {
+/// Off while a Bluetooth speaker has the sound.
+pub fn amplifier(on: bool) -> Result<(), Error> {
     // SAFETY: the pin belongs to the amplifier.
     check("gpio_set_level", unsafe { idf_sys::gpio_set_level(board::AMPLIFIER, u32::from(on)) })
 }

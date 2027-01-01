@@ -6,13 +6,34 @@
 use std::{collections::HashMap, fs, path::Path, process::Command};
 
 use anyhow::{Context, Result, ensure};
-use bindgen::callbacks::{FieldInfo, ItemInfo, ItemKind, ParseCallbacks};
+use bindgen::callbacks::{EnumVariantValue, FieldInfo, ItemInfo, ItemKind, ParseCallbacks};
 
 const FUNCTIONS: &[&str] = &[
     "abort",
     "close",
     "closedir",
     "dns_gethostbyname",
+    "esp_a2d_audio_buff_alloc",
+    "esp_a2d_audio_buff_free",
+    "esp_a2d_media_ctrl",
+    "esp_a2d_register_callback",
+    "esp_a2d_source_audio_data_send",
+    "esp_a2d_source_connect",
+    "esp_a2d_source_disconnect",
+    "esp_a2d_source_init",
+    "esp_a2d_source_register_stream_endpoint",
+    "esp_bluedroid_enable",
+    "esp_bt_config_file_path_update",
+    "esp_bt_gap_cancel_discovery",
+    "esp_bt_gap_register_callback",
+    "esp_bt_gap_remove_bond_device",
+    "esp_bt_gap_resolve_eir_data",
+    "esp_bt_gap_set_device_name",
+    "esp_bt_gap_set_pin",
+    "esp_bt_gap_set_scan_mode",
+    "esp_bt_gap_set_security_param",
+    "esp_bt_gap_ssp_confirm_reply",
+    "esp_bt_gap_start_discovery",
     "esp_crt_bundle_attach",
     "esp_crt_verify_callback",
     "esp_err_to_name",
@@ -120,6 +141,7 @@ const FUNCTIONS: &[&str] = &[
     "xQueueGenericSend",
     "xQueueReceive",
     "xTaskCreatePinnedToCore",
+    "yoradio_bluetooth_init",
     "yoradio_card_mount",
     "yoradio_http_start",
     "yoradio_wifi_init",
@@ -128,6 +150,20 @@ const FUNCTIONS: &[&str] = &[
 const CONSTANTS: &[&str] = &[
     "CONFIG_ESP_CONSOLE_UART_NUM",
     "DT_DIR",
+    "ESP_A2D_MCT_SBC",
+    "ESP_A2D_SBC_CIE_ALLOC_MTHD_LOUDNESS",
+    "ESP_A2D_SBC_CIE_BLOCK_LEN_12",
+    "ESP_A2D_SBC_CIE_BLOCK_LEN_16",
+    "ESP_A2D_SBC_CIE_BLOCK_LEN_4",
+    "ESP_A2D_SBC_CIE_BLOCK_LEN_8",
+    "ESP_A2D_SBC_CIE_CH_MODE_JOINT_STEREO",
+    "ESP_A2D_SBC_CIE_CH_MODE_MONO",
+    "ESP_A2D_SBC_CIE_NUM_SUBBANDS_8",
+    "ESP_A2D_SBC_CIE_SF_48K",
+    "ESP_BT_EIR_TYPE_CMPL_LOCAL_NAME",
+    "ESP_BT_EIR_TYPE_SHORT_LOCAL_NAME",
+    "ESP_BT_IO_CAP_NONE",
+    "ESP_ERR_INVALID_STATE",
     "ESP_ERR_NVS_NOT_FOUND",
     "ESP_ERR_WIFI_NOT_CONNECT",
     "ESP_FAIL",
@@ -164,6 +200,16 @@ impl ParseCallbacks for RustNames {
             ItemKind::Var => Some(item.name.to_uppercase()),
             _ => None,
         }
+    }
+
+    fn enum_variant_name(
+        &self,
+        _: Option<&str>,
+        name: &str,
+        _: EnumVariantValue,
+    ) -> Option<String> {
+        // Those with a hexadecimal number in them.
+        name.contains("_0x").then(|| name.to_uppercase())
     }
 
     fn field_name(&self, field: FieldInfo<'_>) -> Option<String> {

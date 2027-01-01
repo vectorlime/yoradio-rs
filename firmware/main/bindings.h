@@ -16,9 +16,14 @@
 #include "driver/spi_common.h"
 #include "driver/uart.h"
 #include "driver/usb_serial_jtag.h"
+#include "esp_a2dp_api.h"
+#include "esp_bt.h"
+#include "esp_bt_device.h"
+#include "esp_bt_main.h"
 #include "esp_crt_bundle.h"
 #include "esp_err.h"
 #include "esp_event.h"
+#include "esp_gap_bt_api.h"
 #include "esp_heap_caps.h"
 #include "esp_http_server.h"
 #include "esp_lcd_panel_ops.h"
@@ -43,6 +48,9 @@
 
 // Belongs to esp_crt_bundle.c, but its header leaves it out.
 int esp_crt_verify_callback(void *buf, mbedtls_x509_crt *crt, int depth, uint32_t *flags);
+
+// Prepares the Bluetooth controller and the stack above it, for the same reason as below.
+esp_err_t yoradio_bluetooth_init(void);
 
 // Mounts the card with the default configuration of the driver, for the same reason as below.
 esp_err_t yoradio_card_mount(const char *path, spi_host_device_t host, int cs, int khz,

@@ -1,6 +1,6 @@
 //! What the user can choose for the look of the radio, and the colours that belong to it.
 
-use crate::color::{Crab, Lamp, Palette, rgb};
+use crate::color::{Bluetooth, Crab, Lamp, Palette, rgb};
 
 /// The numbers are stored on the board and must stay.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -226,6 +226,9 @@ pub struct Look {
 }
 
 /// The same in all skins: this is how everybody knows it.
+const BLUETOOTH: Bluetooth = Bluetooth { fill: rgb(0, 112, 240), sign: rgb(255, 255, 255) };
+
+/// The same in all skins, for the same reason.
 const CRAB: Crab = Crab {
     shell: rgb(247, 96, 40),
     limbs: rgb(200, 60, 20),
@@ -252,6 +255,7 @@ static CLASSIC: Palette = Palette {
     clock_ghost: rgb(28, 28, 28),
     pale: rgb(255, 238, 255),
     volume: rgb(250, 255, 75),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(8, 14, 28),
@@ -281,6 +285,7 @@ static MATRIX: Palette = Palette {
     clock_ghost: rgb(4, 40, 16),
     pale: rgb(170, 240, 186),
     volume: rgb(210, 255, 120),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(2, 16, 8),
@@ -310,6 +315,7 @@ static SYNTHPOP: Palette = Palette {
     clock_ghost: rgb(48, 18, 78),
     pale: rgb(240, 212, 255),
     volume: rgb(255, 222, 80),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(20, 6, 36),
@@ -339,6 +345,7 @@ static AMBER: Palette = Palette {
     clock_ghost: rgb(50, 30, 4),
     pale: rgb(255, 210, 134),
     volume: rgb(255, 224, 110),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(22, 13, 3),
@@ -368,6 +375,7 @@ static AURORA: Palette = Palette {
     clock_ghost: rgb(18, 34, 58),
     pale: rgb(222, 230, 255),
     volume: rgb(255, 226, 138),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(8, 16, 32),
@@ -397,6 +405,7 @@ static BLUEPRINT: Palette = Palette {
     clock_ghost: rgb(20, 66, 112),
     pale: rgb(222, 240, 255),
     volume: rgb(255, 232, 150),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(6, 28, 56),
@@ -427,6 +436,7 @@ static PAPER: Palette = Palette {
     clock_ghost: rgb(232, 226, 212),
     pale: rgb(62, 58, 52),
     volume: rgb(24, 110, 66),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(30, 32, 42),
@@ -457,6 +467,7 @@ static RUST: Palette = Palette {
     clock_ghost: rgb(58, 36, 24),
     pale: rgb(246, 220, 194),
     volume: rgb(255, 214, 110),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(24, 14, 9),
@@ -487,6 +498,7 @@ static NEW_YEAR: Palette = Palette {
     clock_ghost: rgb(26, 38, 72),
     pale: rgb(230, 240, 255),
     volume: rgb(255, 222, 128),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(12, 16, 36),
@@ -517,6 +529,7 @@ static SPACE: Palette = Palette {
     clock_ghost: rgb(34, 26, 62),
     pale: rgb(230, 224, 255),
     volume: rgb(255, 222, 140),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(14, 9, 30),
@@ -547,6 +560,7 @@ static SUNSET: Palette = Palette {
     clock_ghost: rgb(70, 38, 70),
     pale: rgb(255, 234, 220),
     volume: rgb(255, 224, 130),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(38, 16, 34),
@@ -577,6 +591,7 @@ static NIGHT_CITY: Palette = Palette {
     clock_ghost: rgb(32, 28, 62),
     pale: rgb(222, 226, 255),
     volume: rgb(255, 214, 130),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(12, 10, 30),
@@ -607,6 +622,7 @@ static VINYL: Palette = Palette {
     clock_ghost: rgb(46, 42, 43),
     pale: rgb(240, 230, 216),
     volume: rgb(255, 214, 130),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(20, 16, 16),
@@ -637,6 +653,7 @@ static SAKURA: Palette = Palette {
     clock_ghost: rgb(244, 222, 228),
     pale: rgb(92, 54, 70),
     volume: rgb(146, 64, 20),
+    bluetooth: BLUETOOTH,
     crab: CRAB,
     lamp: Lamp {
         glass: rgb(50, 22, 36),

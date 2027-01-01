@@ -3,6 +3,7 @@
 pub mod analog;
 pub mod appearance;
 pub mod artwork;
+pub mod bluetooth;
 pub mod equalizer;
 mod ferris;
 pub mod flip;

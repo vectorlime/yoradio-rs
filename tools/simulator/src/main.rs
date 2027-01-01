@@ -106,7 +106,10 @@ fn command(command: Command, app: &mut App, player: &mut Player) {
         | Command::SetLook(_)
         | Command::SetAlarm(_)
         | Command::SaveStations
-        | Command::SavePlaces => {}
+        | Command::SavePlaces
+        // There is no Bluetooth here, so the list of the speakers stays empty.
+        | Command::ChooseSpeaker(_)
+        | Command::ForgetSpeaker => {}
     }
 }
 

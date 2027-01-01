@@ -13,6 +13,8 @@ use crate::{
 
 /// The name of the project, the same in every language.
 pub const PROJECT: &str = "yoradio-rs";
+/// A name too.
+pub const BLUETOOTH: &str = "Bluetooth";
 
 /// The numbers are stored on the board and must stay.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -94,6 +96,14 @@ pub struct Strings {
     pub off: &'static str,
     pub back: &'static str,
     pub no_favorites: &'static str,
+    pub no_bluetooth: &'static str,
+    /// While the radio looks for Bluetooth speakers.
+    pub searching: &'static str,
+    /// What to do so that it finds them.
+    pub pairing: &'static str,
+    /// About a Bluetooth speaker.
+    pub connected: &'static str,
+    pub no_answer: &'static str,
     /// Shown in place of the song.
     pub connecting: &'static str,
     pub no_connection: &'static str,
@@ -293,6 +303,11 @@ pub static EN: Strings = Strings {
     off: "Off",
     back: "BACK",
     no_favorites: "No favorites yet: tap the star on the player",
+    no_bluetooth: "Bluetooth does not work",
+    searching: "Looking for speakers...",
+    pairing: "Turn on pairing mode on the speaker",
+    connected: "Connected",
+    no_answer: "The speaker is not there",
     connecting: "Connecting...",
     no_connection: "No connection, trying again",
     cannot_play: "Cannot play this station",
@@ -447,6 +462,11 @@ pub static RU: Strings = Strings {
     off: "Нет",
     back: "НАЗАД",
     no_favorites: "Пока пусто: нажмите звезду на экране плеера",
+    no_bluetooth: "Bluetooth не работает",
+    searching: "Поиск колонок...",
+    pairing: "Включите на колонке режим сопряжения",
+    connected: "Подключена",
+    no_answer: "Колонка не отвечает",
     connecting: "Подключение...",
     no_connection: "Нет связи, пробуем снова",
     cannot_play: "Станция не играет",

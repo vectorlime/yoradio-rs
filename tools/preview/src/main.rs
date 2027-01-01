@@ -12,6 +12,7 @@ use yoradio_ui::{
     alarm::Alarm,
     app::{App, Command, Screen},
     backdrop::Backdrop,
+    bluetooth::{Bluetooth, Status},
     color::Color,
     geometry::{HEIGHT, PIXELS, Point, Rect, WIDTH},
     l10n::{Language, Locale, Setup},
@@ -288,6 +289,22 @@ fn turn_cards(session: &mut Session) -> Result<()> {
     session.render()
 }
 
+/// A speaker that is connected or will be, and two others nearby.
+fn speakers(connected: bool) -> Bluetooth {
+    Bluetooth {
+        speaker: Some("JBL Flip 6".to_owned()),
+        connected,
+        found: vec!["Sony SRS-XB13".to_owned(), "20:1A:06:C3:00:7F".to_owned()],
+        status: Status::Searching,
+    }
+}
+
+fn open_speakers(session: &mut Session) -> Result<()> {
+    session.tap(758, 30)?;
+    ensure!(session.app.screen() == Screen::Bluetooth, "the speakers did not open");
+    Ok(())
+}
+
 /// The pictures of one readme.
 fn readme_pictures(sample: &Sample) -> Result<Vec<(&'static str, Vec<u8>)>> {
     let mut out = Vec::new();
@@ -351,6 +368,12 @@ fn readme_pictures(sample: &Sample) -> Result<Vec<(&'static str, Vec<u8>)>> {
     keep("timers", &session);
 
     let mut session = play_sample(sample)?;
+    open_speakers(&mut session)?;
+    session.app.set_bluetooth(speakers(true));
+    session.render()?;
+    keep("bluetooth", &session);
+
+    let mut session = play_sample(sample)?;
     session.app.set_weather(None);
     choose_flip_clock(&mut session)?;
     session.tap(60, 30)?;
@@ -387,6 +410,22 @@ fn pictures() -> Result<Vec<(&'static str, Vec<u8>)>> {
     session.render()?;
     keep("player-unprotected", &session);
     session.app.set_unprotected(false);
+    session.render()?;
+
+    open_speakers(&mut session)?;
+    keep("bluetooth-unavailable", &session);
+    session.app.set_bluetooth(Bluetooth { status: Status::Searching, ..Bluetooth::default() });
+    session.render()?;
+    keep("bluetooth-searching", &session);
+    session.app.set_bluetooth(speakers(false));
+    session.render()?;
+    keep("bluetooth-connecting", &session);
+    session.press(BACK)?;
+    keep("player-bluetooth-connecting", &session);
+    session.app.set_bluetooth(speakers(true));
+    session.render()?;
+    keep("player-bluetooth", &session);
+    session.app.set_bluetooth(Bluetooth::default());
     session.render()?;
 
     session.tap(60, 30)?;

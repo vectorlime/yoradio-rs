@@ -283,6 +283,16 @@ impl<'a> Canvas<'a> {
     }
 
     /// A smooth gear with eight teeth and a hole.
+    /// The sign of Bluetooth, 30 pixels high.
+    pub fn bluetooth(&mut self, center: Point, color: Color) {
+        let at = |(x, y)| (center.x as f32 + x, center.y as f32 + y);
+        let corners =
+            [(-8.5, -7.5), (8.0, 7.0), (0.0, 14.0), (0.0, -14.0), (8.0, -7.0), (-8.5, 7.5)];
+        for line in corners.windows(2) {
+            self.stroke(at(line[0]), at(line[1]), 2.8, color);
+        }
+    }
+
     pub fn gear(&mut self, center: Point, color: Color) {
         const RADIUS: i32 = 18;
         const BODY: f32 = 12.5;

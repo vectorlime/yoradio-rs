@@ -66,6 +66,9 @@ sends them to the board over the cable; it needs a terminal, run by a human. Tha
   libraries minimp3, libopus and Tremor (`c/README.md`). After changes in `c` or `cpp`, run damaged data
   through them under AddressSanitizer. Cargo builds them for the computer (`build.rs`), ESP-IDF for
   the board (`firmware/main/CMakeLists.txt`); the definitions in both places must match, except where the compiler of Microsoft lacks something.
+- `crates/bluetooth` — the Bluetooth speaker: `link.rs` decides when to search, connect and start the stream,
+  `sbc.rs` encodes the sound (48 kHz, joint stereo). After a change of the encoder decode its stream with ffmpeg
+  before the sum in its test is changed.
 - `crates/player` — playback shared by the board and the simulator: receiving, decoding, resampling
   to 48 kHz, equalizer, spectrum, volume, retry after an interruption, what to show on the display.
   `track.rs` plays files from any moment, `layout.rs` and `mp4.rs` find the moment in them; damaged files
@@ -73,7 +76,8 @@ sends them to the board over the cable; it needs a terminal, run by a human. Tha
   loud each one was.
 - `firmware/app` — the hardware: display, backlight, touch, settings, Wi-Fi, sound, main loop. Pins
   are in `board.rs`. Sound runs in two tasks on the second core (`player.rs`): receiver with decoder,
-  and output to I2S. The SD card is in `card.rs`; the fetcher mounts it when a folder is opened.
+  and output to I2S. The SD card is in `card.rs`; the fetcher mounts it when a folder is opened. `bluetooth.rs` starts
+  Bluetooth when a speaker is saved or its screen is opened, and never stops it.
 - `firmware/idf-sys` — bindings generated during the build; clippy does not check them, so put no
   code of our own there. To use another ESP-IDF function: its header goes into
   `firmware/main/bindings.h`, its name into the list in `tools/idf-bindings/src/lib.rs`, its
@@ -112,7 +116,7 @@ Everything planned is code complete and **nothing was tested on the board**. Wha
 
 - With the simulator: web page, equalizer, spectrum, screensavers, weather, album covers, station logos, podcasts,
   music and audiobooks from the SD card (a folder in place of the card; the driver of the card was never run).
-- Only by unit tests: sleep timer and alarm.
+- Only by unit tests: sleep timer, alarm, Bluetooth speaker. The simulator has no Bluetooth.
 
 The AAC decoder stays in C++ for now.
 
@@ -123,6 +127,10 @@ Not ported: IR remote, encoders, DLNA, drivers of other displays.
 Sound on the board: ES8389, I2C 0x10 on the bus shared with touch; I2S BCLK 54, WS 47, DOUT 56; a
 high level on GPIO 42 turns the amplifier on. The codec is clocked by BCLK: configure it only 300 ms
 after I2S has started. The rate is always 48 kHz, the volume is applied in software.
+
+Bluetooth: A2DP with the external codec of ESP-IDF, because the internal one knows only 44.1 kHz and will be removed.
+Bluedroid keeps the keys of the speakers in our NVS namespace (`bt_cfg_key…`). Callbacks run in its task and only
+put events into a queue.
 
 SD card: over SPI (CLK 24, MOSI 25, MISO 20, CS 23), because the C++ firmware found that the SDMMC driver
 hangs on this chip. 10 MHz: at 20 MHz the card stopped answering once. Low on GPIO 19 turns it on.

@@ -10,6 +10,7 @@ extern crate alloc;
 pub mod alarm;
 pub mod app;
 pub mod backdrop;
+pub mod bluetooth;
 pub mod canvas;
 pub mod clock;
 pub mod color;

@@ -54,6 +54,7 @@ pub struct Palette {
     /// Seconds, date, IP address, signal level and the large volume number.
     pub pale: Color,
     pub volume: Color,
+    pub bluetooth: Bluetooth,
     pub crab: Crab,
     pub lamp: Lamp,
 }
@@ -70,6 +71,13 @@ pub struct Lamp {
     pub glow: Color,
     /// The digit itself.
     pub wire: Color,
+}
+
+/// The badge of a connected Bluetooth speaker.
+#[derive(Clone, Copy, Debug)]
+pub struct Bluetooth {
+    pub fill: Color,
+    pub sign: Color,
 }
 
 /// Ferris, the mascot beside the name of the project.

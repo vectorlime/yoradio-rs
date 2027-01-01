@@ -40,6 +40,8 @@ pub const FAVORITE: Rect = Rect::new(12, 232, 60, 56);
 const ART: Rect = Rect::new(94, 168, 120, 120);
 
 const NUMBER: Rect = Rect::new(12, 5, 100, 50);
+/// Opens the Bluetooth speakers.
+const BLUETOOTH: Rect = Rect::new(728, 5, 60, 50);
 const CLOCK_AREA: Rect = Rect::new(240, 172, 428, 112);
 const CLOCK_BASELINE: i32 = 280;
 /// Between the right end of the seconds and the side of the screen.
@@ -81,6 +83,7 @@ pub enum Button {
 pub enum Target {
     Button(Button),
     StationNumber,
+    Bluetooth,
     Settings,
     Favorite,
     /// The place of the picture, also when there is none.
@@ -112,6 +115,9 @@ pub fn hit(p: Point) -> Option<Target> {
     }
     if FORWARD.contains(p) {
         return Some(Target::Forward);
+    }
+    if Rect::new(BLUETOOTH.x - 26, 0, WIDTH, BLUETOOTH.bottom() + 26).contains(p) {
+        return Some(Target::Bluetooth);
     }
     let number = Rect::new(0, 0, NUMBER.right() + 26, NUMBER.bottom() + 26);
     number.contains(p).then_some(Target::StationNumber)
@@ -193,6 +199,8 @@ pub struct View {
     pub sleep: Option<u8>,
     /// The alarm is on.
     pub alarm: bool,
+    /// Whether the chosen Bluetooth speaker is connected, `None` without one.
+    pub speaker: Option<bool>,
     pub ip: Option<String>,
     pub signal_dbm: Option<i8>,
 }
@@ -309,6 +317,7 @@ impl Player {
             if changed { painter.paint(area, draw) } else { Ok(()) }
         };
         update(shown.station != view.station, NUMBER, &|c| draw_number(c, view))?;
+        update(shown.speaker != view.speaker, BLUETOOTH, &|c| draw_bluetooth(c, view))?;
         let star = |view: &View| (view.station, view.favorite, view.timeline.is_some());
         update(star(shown) != star(view), FAVORITE, &|c| {
             draw_favorite(c, view);
@@ -345,6 +354,7 @@ impl Player {
     fn draw(&self, canvas: &mut Canvas, view: &View) {
         self.draw_song(canvas, view);
         draw_number(canvas, view);
+        draw_bluetooth(canvas, view);
         draw_favorite(canvas, view);
         match view.clock {
             ClockFace::Digital => draw_clock(canvas, view),
@@ -392,6 +402,27 @@ fn draw_number(canvas: &mut Canvas, view: &View) {
     badge(canvas, NUMBER, false);
     let font: &Font = if number > 999 { &BOLD_20 } else { &BOLD_27 };
     canvas.text_center(font, &number.to_string(), NUMBER, canvas.palette.accent);
+}
+
+/// Blue with a speaker; only the border is blue as long as it does not answer.
+fn draw_bluetooth(canvas: &mut Canvas, view: &View) {
+    let blue = canvas.palette.bluetooth;
+    let sign = match view.speaker {
+        Some(true) => {
+            canvas.glass(BLUETOOTH, 12, blue.fill, 255);
+            blue.sign
+        }
+        Some(false) => {
+            canvas.glass(BLUETOOTH, 12, blue.fill, 255);
+            canvas.glass(BLUETOOTH.grow(-3), 9, canvas.palette.panel, 255);
+            canvas.palette.text
+        }
+        None => {
+            panel(canvas, BLUETOOTH, 12);
+            canvas.palette.text
+        }
+    };
+    canvas.bluetooth(BLUETOOTH.center(), sign);
 }
 
 /// A star, filled for a favorite. A folder leads to the other tracks. Nothing without a station
@@ -615,6 +646,7 @@ mod tests {
     fn a_moving_station_name_leaves_its_neighbours_alone() {
         let line = Player::new(&EN).station.area();
         assert_eq!(line.intersect(NUMBER), None);
+        assert_eq!(line.intersect(BLUETOOTH), None);
     }
 
     #[test]
@@ -661,6 +693,7 @@ mod tests {
             assert_eq!(hit(rect.center()), Some(Target::Button(button)));
         }
         assert_eq!(hit(NUMBER.center()), Some(Target::StationNumber));
+        assert_eq!(hit(BLUETOOTH.center()), Some(Target::Bluetooth));
         assert_eq!(hit(SETTINGS.center()), Some(Target::Settings));
         assert_eq!(hit(FAVORITE.center()), Some(Target::Favorite));
         assert_eq!(hit(ART.center()), Some(Target::Art));

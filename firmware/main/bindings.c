@@ -17,6 +17,20 @@ esp_err_t yoradio_http_start(httpd_handle_t *server)
     return httpd_start(server, &config);
 }
 
+esp_err_t yoradio_bluetooth_init(void)
+{
+    esp_bt_controller_config_t controller = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
+    esp_err_t error = esp_bt_controller_init(&controller);
+    if (error == ESP_OK) {
+        error = esp_bt_controller_enable(ESP_BT_MODE_CLASSIC_BT);
+    }
+    if (error == ESP_OK) {
+        esp_bluedroid_config_t stack = BT_BLUEDROID_INIT_CONFIG_DEFAULT();
+        error = esp_bluedroid_init_with_cfg(&stack);
+    }
+    return error;
+}
+
 esp_err_t yoradio_card_mount(const char *path, spi_host_device_t host, int cs, int khz,
                              const esp_vfs_fat_mount_config_t *config, sdmmc_card_t **card)
 {

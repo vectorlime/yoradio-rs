@@ -5,6 +5,7 @@ use alloc::{borrow::ToOwned, string::String, vec::Vec};
 use crate::{
     alarm::{self, Alarm},
     backdrop::Layer,
+    bluetooth::Bluetooth,
     geometry::Point,
     l10n::{Language, Locale, Setup, Strings},
     library::{Entry, Heard, Listing, Places, Podcast},
@@ -14,6 +15,7 @@ use crate::{
     screens::{
         appearance::{self, Appearance},
         artwork,
+        bluetooth::{self, Speakers},
         equalizer::{self, Equalizer},
         meter::{self, Meter},
         pager::Tab,
@@ -38,6 +40,8 @@ use crate::{
 /// Screens other than the player close by themselves.
 const VOLUME_MS: u64 = 2_000;
 const LIST_MS: u64 = 30_000;
+/// The speaker has to be turned on first.
+const SPEAKERS_MS: u64 = 120_000;
 /// How often the place in a track is stored.
 const PLACE_MS: u64 = 2 * MINUTE_MS;
 /// After so many seconds the previous button goes to the beginning of the track.
@@ -63,6 +67,8 @@ pub enum Screen {
     Timers,
     /// The time zones.
     Zones,
+    /// The Bluetooth speakers.
+    Bluetooth,
     /// The cover or the logo alone.
     Artwork,
     Saver,
@@ -81,6 +87,7 @@ impl Screen {
                 | Self::Equalizer
                 | Self::Timers
                 | Self::Zones
+                | Self::Bluetooth
         )
     }
 }
@@ -106,6 +113,10 @@ pub enum Command {
     SaveStations,
     /// `App::places` has changed.
     SavePlaces,
+    /// Connect to this one of `Bluetooth::found`.
+    ChooseSpeaker(usize),
+    /// Disconnect from the chosen speaker and stay away from it.
+    ForgetSpeaker,
 }
 
 /// A file on the player and those that belong to it.
@@ -163,6 +174,8 @@ pub struct App {
     list: Stations,
     settings: Settings,
     zones: Zones,
+    bluetooth: Bluetooth,
+    speakers: Speakers,
     appearance: Appearance,
     skins: Skins,
     gains: Gains,
@@ -228,6 +241,8 @@ impl App {
             list: Stations::new(strings),
             settings: Settings::default(),
             zones: Zones::default(),
+            bluetooth: Bluetooth::default(),
+            speakers: Speakers::new(strings),
             appearance: Appearance::new(strings),
             skins: Skins::new(strings),
             gains: Gains::default(),
@@ -381,6 +396,7 @@ impl App {
         self.skins = Skins::new(strings);
         self.equalizer = Equalizer::new(strings);
         self.timers = Timers::new(strings);
+        self.speakers = Speakers::new(strings);
         self.update_clock();
         Some(Command::SetLocale(locale))
     }
@@ -782,6 +798,16 @@ impl App {
         self.view.signal_dbm = signal_dbm;
     }
 
+    pub fn set_bluetooth(&mut self, bluetooth: Bluetooth) {
+        self.view.speaker = bluetooth.speaker.is_some().then_some(bluetooth.connected);
+        self.bluetooth = bluetooth;
+    }
+
+    /// Whether the user looks for a Bluetooth speaker.
+    pub fn wants_speakers(&self) -> bool {
+        self.screen == Screen::Bluetooth
+    }
+
     fn select(&mut self, number: Option<u16>) {
         self.keep_place();
         self.track = None;
@@ -831,6 +857,7 @@ impl App {
         self.closes_at = match screen {
             Screen::Player | Screen::Artwork | Screen::Saver => u64::MAX,
             Screen::Volume => now + VOLUME_MS,
+            Screen::Bluetooth => now + SPEAKERS_MS,
             _ => now + LIST_MS,
         };
     }
@@ -882,6 +909,7 @@ impl App {
             Gesture::NextPage => {
                 match self.screen {
                     Screen::Zones => self.zones.next_page(),
+                    Screen::Bluetooth => self.speakers.next_page(&self.bluetooth),
                     Screen::Skins => self.skins.next_page(),
                     Screen::Stations => self.list.next_page(&self.stations),
                     Screen::Shelf => self.shelf.next_page(),
@@ -893,6 +921,7 @@ impl App {
             Gesture::PreviousPage => {
                 match self.screen {
                     Screen::Zones => self.zones.previous_page(),
+                    Screen::Bluetooth => self.speakers.previous_page(&self.bluetooth),
                     Screen::Skins => self.skins.previous_page(),
                     Screen::Stations => self.list.previous_page(&self.stations),
                     Screen::Shelf => self.shelf.previous_page(),
@@ -1000,6 +1029,15 @@ impl App {
                 }
                 zones::Choice::Zone(zone) => self.set_locale(Locale { zone, ..self.locale }),
             },
+            Screen::Bluetooth => match self.speakers.tap(point, &self.bluetooth) {
+                bluetooth::Choice::Nothing => None,
+                bluetooth::Choice::Back => {
+                    self.open(Screen::Player, now);
+                    None
+                }
+                bluetooth::Choice::Speaker(index) => Some(Command::ChooseSpeaker(index)),
+                bluetooth::Choice::Forget => Some(Command::ForgetSpeaker),
+            },
             Screen::Equalizer => match Equalizer::tap(point) {
                 equalizer::Choice::Nothing => None,
                 equalizer::Choice::Back => {
@@ -1055,6 +1093,11 @@ impl App {
                 Some(Target::Settings) => {
                     self.settings.open();
                     self.open(Screen::Settings, now);
+                    None
+                }
+                Some(Target::Bluetooth) => {
+                    self.speakers.open();
+                    self.open(Screen::Bluetooth, now);
                     None
                 }
                 Some(Target::Favorite) if self.track.is_some() => {
@@ -1225,6 +1268,10 @@ impl App {
                 painter.set_layer(Layer::Plain);
                 self.zones.render(painter, self.locale, minute)
             }
+            Screen::Bluetooth => {
+                painter.set_layer(Layer::Plain);
+                self.speakers.render(painter, &self.bluetooth, minute)
+            }
             Screen::Appearance => {
                 painter.set_layer(Layer::Plain);
                 self.appearance.render(painter, self.look, minute)
@@ -1239,12 +1286,20 @@ impl App {
 
 #[cfg(test)]
 mod tests {
-    use alloc::format;
+    use alloc::{format, vec};
 
     use super::*;
     use crate::{
-        backdrop::Backdrop, clock::Zone, color::Color, geometry::Rect, l10n::RU, painter::testing,
-        picture::Artwork, playlist, screens::player::Time, skin::Skin,
+        backdrop::Backdrop,
+        clock::Zone,
+        color::Color,
+        geometry::Rect,
+        l10n::RU,
+        painter::testing,
+        picture::Artwork,
+        playlist,
+        screens::{pager, player::Time},
+        skin::Skin,
     };
 
     struct Nowhere;
@@ -1285,6 +1340,27 @@ mod tests {
         assert_eq!(app.tick(1010), Some(Command::Play(2)));
         app.set_playing(true, None);
         app
+    }
+
+    #[test]
+    fn a_bluetooth_speaker_is_chosen() {
+        let mut app = app(Some(1));
+        assert_eq!(tap(&mut app, 758, 30, 0), None);
+        assert!(app.wants_speakers());
+        let (first, second) = (pager::wide_cell(0).center(), pager::wide_cell(1).center());
+        assert_eq!(tap(&mut app, first.x, first.y, 200), None, "nothing was found yet");
+        app.set_bluetooth(Bluetooth {
+            found: vec!["JBL".into(), "Sony".into()],
+            ..Bluetooth::default()
+        });
+        assert_eq!(tap(&mut app, second.x, second.y, 400), Some(Command::ChooseSpeaker(1)));
+        let (speaker, found) = (Some("Sony".into()), vec!["JBL".into()]);
+        app.set_bluetooth(Bluetooth { speaker, found, ..Bluetooth::default() });
+        assert_eq!(app.view().speaker, Some(false));
+        assert_eq!(tap(&mut app, second.x, second.y, 600), Some(Command::ChooseSpeaker(0)));
+        assert_eq!(tap(&mut app, first.x, first.y, 800), Some(Command::ForgetSpeaker));
+        assert_eq!(tap(&mut app, pager::BACK.x + 9, pager::BACK.y + 9, 1000), None);
+        assert!(!app.wants_speakers());
     }
 
     #[test]

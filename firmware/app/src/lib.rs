@@ -6,6 +6,7 @@ extern crate alloc;
 
 mod address;
 mod backlight;
+mod bluetooth;
 mod board;
 mod card;
 mod clock;
@@ -47,8 +48,8 @@ use yoradio_ui::{
 use yoradio_weather::Place;
 
 use crate::{
-    backlight::Backlight, clock::Clock, console::Console, display::Display, error::Error,
-    fetcher::Fetcher, http::Server, i2c::Bus, player::Player, settings::Settings,
+    backlight::Backlight, bluetooth::Bluetooth, clock::Clock, console::Console, display::Display,
+    error::Error, fetcher::Fetcher, http::Server, i2c::Bus, player::Player, settings::Settings,
     storage::Document, touch::Touch, wifi::Wifi,
 };
 
@@ -131,6 +132,7 @@ fn run() -> Result<(), Error> {
         }
     };
     let mut clock = Clock::default();
+    let mut bluetooth = Bluetooth::new(settings.speaker());
     let known = Known::parse(&storage::LOUDNESS.load().unwrap_or_default());
     let mut player = match Player::new(&bus, settings.volume(), settings.gains(), known) {
         Ok(mut player) => {
@@ -158,7 +160,7 @@ fn run() -> Result<(), Error> {
         let now = task::now_ms();
         let finger = touch.as_mut().and_then(Touch::finger);
         if let Some(command) = app.touch(finger, now) {
-            execute(command, &mut app, &mut settings, player.as_mut(), now);
+            execute(command, &mut app, &mut settings, (player.as_mut(), &mut bluetooth), now);
         }
         while let Some(request) = server.as_ref().and_then(Server::request) {
             let mut keeper = Keeper { settings: &settings, networks: None, place_changed: false };
@@ -181,7 +183,7 @@ fn run() -> Result<(), Error> {
                 settings.set_station(app.last_station(), now);
             }
             if let Some(command) = command {
-                execute(command, &mut app, &mut settings, player.as_mut(), now);
+                execute(command, &mut app, &mut settings, (player.as_mut(), &mut bluetooth), now);
             }
         }
         while let Some(event) = player.as_ref().and_then(Player::event) {
@@ -196,7 +198,7 @@ fn run() -> Result<(), Error> {
                 Event::Playing { .. } | Event::Started { .. } | Event::Ended => {}
             }
             if let Some(command) = show_event(&mut app, &event) {
-                execute(command, &mut app, &mut settings, player.as_mut(), now);
+                execute(command, &mut app, &mut settings, (player.as_mut(), &mut bluetooth), now);
             }
         }
         if let Some(networks) = console.as_mut().and_then(Console::networks) {
@@ -217,7 +219,12 @@ fn run() -> Result<(), Error> {
             app.set_network(link.address, link.signal_dbm);
             app.set_setup(link.setup);
         }
+        let (wanted, playing) = (app.wants_speakers(), app.view().playing);
+        if let Some(view) = bluetooth.update(wanted, playing, &settings, now) {
+            app.set_bluetooth(view);
+        }
         if let Some(player) = &mut player {
+            player.set_output(bluetooth.output());
             app.set_elapsed(player.elapsed());
             if let Some(text) = player.learn(app.stations()) {
                 save(&storage::LOUDNESS, &text);
@@ -227,7 +234,7 @@ fn run() -> Result<(), Error> {
             app.set_time(utc);
         }
         if let Some(command) = app.tick(now) {
-            execute(command, &mut app, &mut settings, player.as_mut(), now);
+            execute(command, &mut app, &mut settings, (player.as_mut(), &mut bluetooth), now);
         }
         if app.alarm_over() != settings.alarm_over() {
             settings.set_alarm_over(app.alarm_over(), now);
@@ -323,7 +330,7 @@ fn execute(
     command: Command,
     app: &mut App,
     settings: &mut Settings,
-    player: Option<&mut Player>,
+    (player, bluetooth): (Option<&mut Player>, &mut Bluetooth),
     now: u64,
 ) {
     match command {
@@ -371,6 +378,8 @@ fn execute(
         Command::SavePlaces => {
             save(&storage::PLACES, &app.places().text());
         }
+        Command::ChooseSpeaker(index) => bluetooth.choose(index, now),
+        Command::ForgetSpeaker => bluetooth.forget(),
     }
 }
 

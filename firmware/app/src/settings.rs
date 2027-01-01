@@ -6,6 +6,7 @@ use core::ffi::CStr;
 use idf_sys::{ESP_ERR_NVS_NOT_FOUND, NVS_READWRITE, NvsHandle};
 
 use log::error;
+use yoradio_bluetooth::Speaker;
 use yoradio_net::wifi::{self, Network};
 use yoradio_ui::{
     alarm::Alarm,
@@ -18,7 +19,8 @@ use yoradio_weather::Place;
 
 use crate::error::{Error, check};
 
-const NAMESPACE: &CStr = c"yoradio-rs";
+/// The keys of Bluetooth speakers are there too, under names that start with `bt_cfg_key`.
+pub const NAMESPACE: &CStr = c"yoradio-rs";
 const STATION: &CStr = c"station";
 const VOLUME: &CStr = c"volume";
 const LANGUAGE: &CStr = c"language";
@@ -39,6 +41,8 @@ const ALARM_OVER: &CStr = c"alarm-over";
 const PLACE: &CStr = c"place";
 /// All networks in one value, so that a name never gets the password of another.
 const NETWORKS: &CStr = c"networks";
+/// The Bluetooth speaker.
+const SPEAKER: &CStr = c"speaker";
 const DEFAULT_VOLUME: u8 = 12;
 /// A swipe changes the volume many times; the flash gets only the last value.
 const SETTLE_MS: u64 = 2000;
@@ -156,7 +160,7 @@ fn read_text(nvs: NvsHandle, key: &CStr, max: usize) -> Result<Option<Vec<u8>>, 
     }))
 }
 
-fn write_text(nvs: NvsHandle, key: &CStr, text: &str) -> Result<(), Error> {
+fn write_text(nvs: NvsHandle, key: &CStr, text: &[u8]) -> Result<(), Error> {
     // SAFETY: the handle is open, the text is only read during the call.
     check("nvs_set_blob", unsafe {
         idf_sys::nvs_set_blob(nvs, key.as_ptr(), text.as_ptr().cast(), text.len())
@@ -224,7 +228,7 @@ impl Settings {
     }
 
     pub fn save_networks(&self, networks: &[Network]) -> Result<(), Error> {
-        write_text(self.nvs.ok_or(Error::NoSettings)?, NETWORKS, &wifi::text(networks))
+        write_text(self.nvs.ok_or(Error::NoSettings)?, NETWORKS, wifi::text(networks).as_bytes())
     }
 
     pub fn place(&self) -> Option<Place> {
@@ -239,7 +243,23 @@ impl Settings {
     /// Without a place nothing is stored but an empty text.
     pub fn save_place(&self, place: Option<&Place>) -> Result<(), Error> {
         let text = place.map(Place::text).unwrap_or_default();
-        write_text(self.nvs.ok_or(Error::NoSettings)?, PLACE, &text)
+        write_text(self.nvs.ok_or(Error::NoSettings)?, PLACE, text.as_bytes())
+    }
+
+    /// The Bluetooth speaker to connect to.
+    pub fn speaker(&self) -> Option<Speaker> {
+        let text = read_text(self.nvs?, SPEAKER, yoradio_bluetooth::MAX_TEXT);
+        let text = text.unwrap_or_else(|error| {
+            error!("speaker not read: {error}");
+            None
+        })?;
+        Speaker::parse(&text)
+    }
+
+    /// Without a speaker nothing is stored but an empty text.
+    pub fn save_speaker(&self, speaker: Option<&Speaker>) -> Result<(), Error> {
+        let text = speaker.map(Speaker::text).unwrap_or_default();
+        write_text(self.nvs.ok_or(Error::NoSettings)?, SPEAKER, &text)
     }
 
     /// The station of the last run; 1 is the first one.

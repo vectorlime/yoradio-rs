@@ -1,4 +1,4 @@
-set(components esp_lcd esp_driver_gpio esp_driver_i2c esp_driver_i2s
+set(components bt esp_lcd esp_driver_gpio esp_driver_i2c esp_driver_i2s
     esp_driver_ledc esp_driver_uart esp_driver_sdspi esp_driver_spi esp_driver_usb_serial_jtag
     fatfs nvs_flash spiffs esp_timer esp_psram
     esp_event esp_partition esp_http_server esp_netif esp_wifi esp-tls lwip mbedtls sdmmc)
@@ -52,7 +52,7 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     add_prebuilt_library(yoradio_app "${rust_lib}" PRIV_REQUIRES ${components})
     add_dependencies(${COMPONENT_LIB} rust_app)
     # The libraries call each other, so the linker has to be told what to take from which.
-    set(functions app_main yoradio_card_mount yoradio_http_start yoradio_wifi_init yoradio_mp3_new yoradio_aac_new
+    set(functions app_main yoradio_bluetooth_init yoradio_card_mount yoradio_http_start yoradio_wifi_init yoradio_mp3_new yoradio_aac_new
         yoradio_opus_new yoradio_vorbis_new)
     list(TRANSFORM functions PREPEND "-u ")
     target_link_libraries(${COMPONENT_LIB} INTERFACE yoradio_app ${functions})

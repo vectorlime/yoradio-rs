@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/bluetooth",
     "crates/codecs",
     "crates/extras",
     "crates/memory",
@@ -16,6 +17,7 @@ members = [
 ]
 # With one program among them, `cargo run` starts the simulator.
 default-members = [
+    "crates/bluetooth",
     "crates/codecs",
     "crates/extras",
     "crates/memory",
