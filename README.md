@@ -203,8 +203,8 @@ first touch only ends it. It is off at the beginning.
 
 ## Equalizer
 
-Tap the gear, then "Equalizer". Move the five sliders by up to 12 dB or choose a ready setting. When
-bands get louder, everything else gets quieter, so that nothing is distorted.
+Tap the gear, then "Equalizer". Move the five sliders by up to 12 dB or choose a ready setting. Each slider
+changes only the frequencies around it. Peaks that get too loud are made quieter for a moment, so that nothing is cut off.
 
 ## Same volume for all stations
 

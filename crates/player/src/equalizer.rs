@@ -2,7 +2,7 @@
 
 use alloc::vec::Vec;
 
-use libm::{cosf, log10f, powf, sinf};
+use libm::{cosf, powf, sinf};
 use yoradio_memory::{OutOfMemory, room};
 use yoradio_ui::sound::{FREQUENCIES, Gains};
 
@@ -10,10 +10,6 @@ use crate::RATE;
 
 /// The bands are two octaves apart; with this width they meet in the middle.
 const Q: f32 = 0.7;
-/// How fast the overall level follows a change, per frame: within some 10 ms.
-const FOLLOW: f32 = 0.002;
-/// Where the loudest frequency is looked for: from 40 Hz in steps of a third of an octave.
-const PROBES: i32 = 27;
 
 /// A filter of the second order.
 #[derive(Clone, Copy, Default)]
@@ -46,35 +42,15 @@ impl Filter {
         state[1] = self.b[2] * x - self.a[1] * y;
         y
     }
-
-    /// How much louder it makes a frequency, as power.
-    fn power(&self, frequency: f32) -> f32 {
-        let w = angle(frequency);
-        let square = |[c0, c1, c2]: [f32; 3]| {
-            let re = c0 + c1 * cosf(w) + c2 * cosf(2.0 * w);
-            let im = c1 * sinf(w) + c2 * sinf(2.0 * w);
-            re * re + im * im
-        };
-        square(self.b) / square([1.0, self.a[0], self.a[1]])
-    }
 }
 
 /// The filter of a band that is not 0 dB, and what it remembers of both channels.
 type Band = Option<(Filter, [[f32; 2]; 2])>;
 
+#[derive(Default)]
 pub struct Equalizer {
     gains: Gains,
     bands: [Band; FREQUENCIES.len()],
-    /// Makes everything quieter, so that the loudest frequency still fits.
-    room: f32,
-    /// `room` on its way to a new value.
-    level: f32,
-}
-
-impl Default for Equalizer {
-    fn default() -> Self {
-        Self { gains: Gains::default(), bands: [None; FREQUENCIES.len()], room: 1.0, level: 1.0 }
-    }
 }
 
 impl Equalizer {
@@ -88,22 +64,15 @@ impl Equalizer {
             let state = band.map(|(_, state)| state).unwrap_or_default();
             *band = (gain != 0).then(|| (Filter::new(frequency, gain), state));
         }
-        let loudest = (0..PROBES)
-            .map(|step| {
-                let frequency = 40.0 * powf(2.0, step as f32 / 3.0);
-                self.bands.iter().flatten().map(|(filter, _)| filter.power(frequency)).product()
-            })
-            .fold(1.0, f32::max);
-        self.room = powf(10.0, -log10f(loudest) / 2.0);
     }
 
-    /// Stereo samples; the result has the same scale.
+    /// Stereo samples; the result has the same scale. What gets too loud is left to the leveler:
+    /// making room here would make all other frequencies quieter when one is raised.
     pub fn apply(&mut self, samples: &[i16]) -> Result<Vec<f32>, OutOfMemory> {
         let mut output = room(samples.len())?;
         for frame in samples.as_chunks::<2>().0 {
-            self.level += (self.room - self.level) * FOLLOW;
             for (channel, &sample) in frame.iter().enumerate() {
-                let mut x = f32::from(sample) * self.level;
+                let mut x = f32::from(sample);
                 for (filter, states) in self.bands.iter_mut().flatten() {
                     x = filter.run(&mut states[channel], x);
                 }
@@ -116,7 +85,8 @@ impl Equalizer {
 
 #[cfg(test)]
 mod tests {
-    use yoradio_ui::sound::{MAX_GAIN, Preset};
+    use libm::log10f;
+    use yoradio_ui::sound::MAX_GAIN;
 
     use super::*;
 
@@ -133,7 +103,6 @@ mod tests {
         let half = tone.len() / 2;
         let before = power(&mut tone[half..].iter().map(|&s| f32::from(s)));
         let after = power(&mut output[half..].iter().copied());
-        assert!(output[half..].iter().all(|s| s.abs() < 32_768.0 * 1.02));
         10.0 * log10f(after / before)
     }
 
@@ -147,20 +116,31 @@ mod tests {
     #[test]
     fn each_band_changes_its_frequencies() {
         for (band, frequency) in FREQUENCIES.into_iter().enumerate() {
-            let quieter = decibels(Gains::default().with(band, -MAX_GAIN), f32::from(frequency));
-            assert!((quieter + f32::from(MAX_GAIN)).abs() < 0.5, "{frequency} Hz: {quieter}");
+            for gain in [-MAX_GAIN, MAX_GAIN] {
+                let change = decibels(Gains::default().with(band, gain), f32::from(frequency));
+                assert!((change - f32::from(gain)).abs() < 0.5, "{frequency} Hz: {change}");
+            }
         }
-        let far = decibels(Gains::default().with(0, -MAX_GAIN), 4000.0);
-        assert!(far.abs() < 0.2, "{far}");
     }
 
     #[test]
-    fn nothing_gets_too_loud() {
-        let all = Gains::new([MAX_GAIN; FREQUENCIES.len()]);
-        for gains in Preset::ALL.map(Preset::gains).into_iter().chain([all]) {
-            for frequency in [40.0, 60.0, 120.0, 250.0, 1000.0, 2500.0, 4000.0, 14_000.0] {
-                let louder = decibels(gains, frequency);
-                assert!(louder < 0.2, "{gains:?} at {frequency} Hz: {louder}");
+    fn other_frequencies_stay() {
+        for gain in [-MAX_GAIN, MAX_GAIN] {
+            for (band, far) in [(0, 4000.0), (4, 1000.0)] {
+                let change = decibels(Gains::default().with(band, gain), far);
+                assert!(change.abs() < 0.2, "band {band} at {far} Hz: {change}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_slider_that_goes_down_makes_nothing_louder() {
+        for frequency in [60.0, 1000.0, 3000.0, 5000.0, 7000.0, 14_000.0] {
+            let mut before = f32::MAX;
+            for gain in [MAX_GAIN, 6, 0, -6, -MAX_GAIN] {
+                let now = decibels(Gains::default().with(4, gain), frequency);
+                assert!(now < before + 0.01, "{gain} dB at {frequency} Hz: {before} to {now}");
+                before = now;
             }
         }
     }

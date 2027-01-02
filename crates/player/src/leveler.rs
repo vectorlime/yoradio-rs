@@ -1,4 +1,5 @@
-//! Plays all stations equally loud: measures each one and makes it louder or quieter.
+//! Plays all stations equally loud: measures each one and makes it louder or quieter. Also keeps
+//! the peaks of every program within 16 bits, whatever the equalizer has raised.
 
 use core::sync::atomic::{AtomicU32, Ordering};
 
@@ -206,9 +207,6 @@ impl Leveler {
     /// Changes the loudness of stereo samples with the scale of 16 bits. Peaks stay below the
     /// largest sample.
     pub fn apply(&mut self, samples: &mut [f32]) {
-        if self.start == Start::Untouched {
-            return;
-        }
         for frame in samples.as_chunks_mut::<2>().0 {
             self.gain += (self.wanted - self.gain) * FOLLOW;
             self.limit += (1.0 - self.limit) * RECOVER;
@@ -228,9 +226,10 @@ mod tests {
     use alloc::vec::Vec;
 
     use libm::sinf;
+    use yoradio_ui::sound::{FREQUENCIES, Gains, MAX_GAIN};
 
     use super::*;
-    use crate::PIECE;
+    use crate::{Equalizer, PIECE};
 
     /// A tone of 1 kHz in both channels; its loudness is that of its level in decibels.
     fn tone(decibels: f32) -> Vec<i16> {
@@ -308,6 +307,21 @@ mod tests {
         leveler.begin(Start::KnownStation(-40), true);
         // `play` checks the peaks.
         play(&mut leveler, &tone(0.0), 1, true);
+    }
+
+    #[test]
+    fn what_the_equalizer_has_raised_fits() {
+        for start in [Start::Untouched, Start::NewStation, Start::KnownStation(-40)] {
+            let (mut equalizer, mut leveler) = (Equalizer::default(), Leveler::default());
+            equalizer.set(Gains::new([MAX_GAIN; FREQUENCIES.len()]));
+            leveler.begin(start, true);
+            for _ in 0..40 {
+                let mut samples = equalizer.apply(&tone(0.0)).expect("memory");
+                assert!(samples.iter().any(|s| s.abs() > PEAK));
+                leveler.apply(&mut samples);
+                assert!(samples.iter().all(|s| s.abs() <= PEAK + 1.0));
+            }
+        }
     }
 
     #[test]
